@@ -17,6 +17,7 @@ import { useLanguage } from '../../../contexts/LanguageContext';
 import { useColors } from '../../../contexts/ThemeContext';
 import { Fonts } from '../../../constants/fonts';
 import { fetchDealFull, fetchPlay, updatePlay, awardPointsIfFirstThreeStar, SimDealFull, SimPlay } from '../../../lib/simulator';
+import { calcExpertProfit } from '../../../lib/simMath';
 import { useAuth } from '../../../contexts/AuthContext';
 
 // ── Rating logic ──────────────────────────────────────────────────
@@ -50,8 +51,7 @@ function calcRating(deal: SimDealFull, play: SimPlay): number {
 
   // Profit quality
   const finalProfit = numbers.final_profit ?? 0;
-  const expertCostPerSqft = deal.expert_cost_per_sqft ?? 120;
-  const expertProfit = (deal.expert_sale_price ?? 0) - deal.price - (deal.expert_build_sqft ?? 0) * expertCostPerSqft - (deal.expert_holding_months ?? 0) * ((deal.expert_build_sqft ?? 0) * expertCostPerSqft * 0.01) - (deal.expert_sale_price ?? 0) * (deal.expert_closing_pct ?? 0.05);
+  const expertProfit = calcExpertProfit(deal);
   if (finalProfit > 0 && expertProfit !== 0 && Math.abs(finalProfit - expertProfit) / Math.abs(expertProfit) <= 0.25) score += 1;
 
   return score;
@@ -143,10 +143,7 @@ export default function VerdictScreen() {
     const finalProfit = numbers.final_profit ?? numbers.net_profit ?? numbers.gross_profit ?? 0;
     const profitColor = finalProfit < 0 ? colors.error : GOLD;
 
-    const expertProfit = (deal.expert_sale_price ?? 0) - deal.price
-      - (deal.expert_build_sqft ?? 0) * (deal.expert_cost_per_sqft ?? 120)
-      - (deal.expert_holding_months ?? 0) * ((deal.expert_build_sqft ?? 0) * (deal.expert_cost_per_sqft ?? 120) * 0.01)
-      - (deal.expert_sale_price ?? 0) * (deal.expert_closing_pct ?? 0.05);
+    const expertProfit = calcExpertProfit(deal);
 
     const tableRows: { label: string; you: string; expert: string }[] = [
       {

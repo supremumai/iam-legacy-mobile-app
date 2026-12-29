@@ -285,7 +285,7 @@ export default function ModuleVideoScreen() {
     const result = await addQuizQuestion(moduleId);
     setAddingQuestion(false);
     if ('error' in result) {
-      Alert.alert(t('common.error'), result.error);
+      Alert.alert(t('common.error_title'), result.error);
       return;
     }
     setQuizEdits((prev) => [
@@ -307,7 +307,7 @@ export default function ModuleVideoScreen() {
   async function handleDeleteQuestion(qId: string) {
     const err = await deleteQuizQuestion(qId);
     if (err) {
-      Alert.alert(t('common.error'), err);
+      Alert.alert(t('common.error_title'), err);
       return;
     }
     setQuizEdits((prev) => prev.filter((q) => q.id !== qId));

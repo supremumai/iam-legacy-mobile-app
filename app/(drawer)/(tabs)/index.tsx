@@ -8,7 +8,7 @@ import {
   fetchUpcomingEvents,
   fetchRecentPosts,
 } from '../../../lib/home';
-import { EduCourse, HomeCourse, fetchHomeCourses } from '../../../lib/education';
+import { HomeCourse, fetchHomeCourses } from '../../../lib/education';
 import { formatMonthDayLabel } from '../../../lib/dateFormat';
 import { formatRelativeTime } from '../../../lib/time';
 import { findFirstYouTubeVideoId, youTubeThumbnailUrl } from '../../../lib/youtube';
@@ -416,10 +416,11 @@ function CourseCard({ item, onPress }: { item: HomeCourse; onPress: () => void }
   const { t } = useLanguage();
   const colors = useColors();
 
+  const difficulty = item.difficulty?.toLowerCase() ?? null;
   const difficultyColor =
-    item.difficulty === 'advanced'
+    difficulty === 'advanced'
       ? colors.error
-      : item.difficulty === 'intermediate'
+      : difficulty === 'intermediate'
       ? colors.warning
       : colors.success;
 
@@ -428,7 +429,7 @@ function CourseCard({ item, onPress }: { item: HomeCourse; onPress: () => void }
     intermediate: t('education.difficulty_intermediate'),
     advanced: t('education.difficulty_advanced'),
   };
-  const difficultyLabel = item.difficulty ? (difficultyLabels[item.difficulty] ?? item.difficulty) : null;
+  const difficultyLabel = difficulty ? (difficultyLabels[difficulty] ?? item.difficulty) : null;
 
   const modulesLabel =
     item.modules_count === 1
@@ -750,7 +751,7 @@ export default function HomeScreen() {
           courses.length === 0 ? (
             <EmptySection message={t('home.no_courses_yet')} />
           ) : (
-            <FlatList<EduCourse>
+            <FlatList<HomeCourse>
               horizontal
               data={courses}
               keyExtractor={(item) => item.id}

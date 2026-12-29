@@ -31,6 +31,9 @@ import { supabase } from '../../../lib/supabase';
 
 const DIFFICULTIES = ['beginner', 'intermediate', 'advanced'] as const;
 
+// The table stores the capitalised form ('Beginner').
+const toStoredDifficulty = (d: string | null) => (d ? d[0].toUpperCase() + d.slice(1) : null);
+
 export default function CourseFormScreen() {
   const { id, track_id } = useLocalSearchParams<{ id?: string; track_id?: string }>();
   const isEdit = !!id;
@@ -45,7 +48,7 @@ export default function CourseFormScreen() {
   const [description, setDescription] = useState('');
   const [difficulty, setDifficulty] = useState<string | null>(null);
   const [thumbnailUrl, setThumbnailUrl] = useState<string | null>(null);
-  const [orderIndex, setOrderIndex] = useState(1);
+  const [orderIndex, setOrderIndex] = useState(0);
   const [isPublished, setIsPublished] = useState(false);
   const [titleError, setTitleError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -67,9 +70,9 @@ export default function CourseFormScreen() {
       if (data) {
         setTitle(data.title ?? '');
         setDescription(data.description ?? '');
-        setDifficulty(data.difficulty ?? null);
+        setDifficulty(data.difficulty?.toLowerCase() ?? null);
         setThumbnailUrl(data.thumbnail_url ?? null);
-        setOrderIndex(data.order_index ?? 1);
+        setOrderIndex(data.order_index ?? 0);
         setIsPublished(data.is_published ?? false);
         setTrackId(data.track_id ?? '');
       }
@@ -95,7 +98,7 @@ export default function CourseFormScreen() {
     const fields = {
       title: title.trim(),
       description: description.trim() || null,
-      difficulty,
+      difficulty: toStoredDifficulty(difficulty),
       thumbnail_url: thumbnailUrl,
       order_index: orderIndex,
       is_published: isPublished,
@@ -109,7 +112,7 @@ export default function CourseFormScreen() {
     }
     setSaving(false);
     if (err) {
-      Alert.alert(t('common.error'), err);
+      Alert.alert(t('common.error_title'), err);
     } else {
       router.back();
     }
@@ -121,7 +124,7 @@ export default function CourseFormScreen() {
     const err = await deleteCourse(id!);
     setSaving(false);
     if (err) {
-      Alert.alert(t('common.error'), err);
+      Alert.alert(t('common.error_title'), err);
     } else {
       router.back();
     }
@@ -287,7 +290,7 @@ export default function CourseFormScreen() {
             </Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
               <TouchableOpacity
-                onPress={() => setOrderIndex((v) => Math.max(1, v - 1))}
+                onPress={() => setOrderIndex((v) => Math.max(0, v - 1))}
                 activeOpacity={0.75}
                 style={{ width: 36, height: 36, borderRadius: 8, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' }}
               >

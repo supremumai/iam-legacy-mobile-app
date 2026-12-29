@@ -9,7 +9,6 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
@@ -19,9 +18,7 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { useIsAdmin } from '../hooks/useIsAdmin';
 import { useEducationPreview } from '../contexts/EducationPreviewContext';
 import { Fonts } from '../constants/fonts';
-import { supabase } from '../lib/supabase';
-
-const NOTIF_KEY = 'push_notifications_enabled';
+import { deleteMyAccount } from '../lib/account';
 
 // ─── Sub-components ────────────────────────────────────────────────────────
 
@@ -100,46 +97,19 @@ export default function SettingsScreen() {
   const isAdmin = useIsAdmin();
   const { previewAsMember, togglePreview } = useEducationPreview();
 
-  const [notifEnabled, setNotifEnabled] = useState(false);
-  const [notifLoading, setNotifLoading] = useState(true);
-  const [resetSent, setResetSent] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState<string | null>(null);
 
-  // Load persisted notification preference
-  useState(() => {
-    AsyncStorage.getItem(NOTIF_KEY).then((val) => {
-      setNotifEnabled(val === 'true');
-      setNotifLoading(false);
-    });
-  });
-
-  const handleToggleNotif = async (value: boolean) => {
-    setNotifEnabled(value);
-    await AsyncStorage.setItem(NOTIF_KEY, value ? 'true' : 'false');
-  };
-
-  const handleChangePassword = async () => {
-    if (!user?.email) return;
-    try {
-      await supabase.auth.resetPasswordForEmail(user.email, {
-        redirectTo: 'iam-legacy-mobile-app://reset-password',
-      });
-      setResetSent(true);
-    } catch {
-      Alert.alert(t('common.error_title'), t('settings.password_error'));
-    }
-  };
-
   const handleDeleteAccount = async () => {
     if (!user) return;
     setDeleting(true);
     try {
-      await supabase.from('profiles').delete().eq('id', user.id);
+      await deleteMyAccount(user.id);
       await signOut();
-    } catch {
+    } catch (e) {
+      console.warn('[Settings] account deletion failed:', e);
       setDeleting(false);
       setShowDeleteModal(false);
       Alert.alert(t('common.error_title'), t('settings.delete_error'));
@@ -193,51 +163,15 @@ export default function SettingsScreen() {
           />
           <SettingsRow
             icon="lock-closed-outline"
-            label={resetSent ? t('settings.password_sent') : t('settings.change_password')}
-            onPress={resetSent ? undefined : handleChangePassword}
+            label={t('settings.change_password')}
+            onPress={() => router.push('/reset-password' as any)}
             colors={colors}
-            right={
-              resetSent ? (
-                <Text style={{ fontFamily: Fonts.body, fontSize: 12, color: colors.gold }}>
-                  {t('settings.password_sent_badge')}
-                </Text>
-              ) : undefined
-            }
           />
           <SettingsRow
             icon="ban-outline"
             label={t('moderation.blocked_users')}
             onPress={() => router.push('/blocked-users' as any)}
             colors={colors}
-          />
-        </View>
-
-        {/* ── NOTIFICACIONES ─────────────────────────────────────── */}
-        <SectionLabel title={t('settings.section_notifications')} colors={colors} />
-        <View
-          style={{
-            marginHorizontal: 16,
-            backgroundColor: colors.surface,
-            borderRadius: 12,
-            overflow: 'hidden',
-            borderWidth: 1,
-            borderColor: colors.border,
-          }}
-        >
-          <SettingsRow
-            icon="notifications-outline"
-            label={t('settings.push_notifications')}
-            colors={colors}
-            right={
-              !notifLoading ? (
-                <Switch
-                  value={notifEnabled}
-                  onValueChange={handleToggleNotif}
-                  trackColor={{ false: colors.borderSubtle, true: colors.gold }}
-                  thumbColor={colors.background}
-                />
-              ) : null
-            }
           />
         </View>
 

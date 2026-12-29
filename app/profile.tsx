@@ -129,7 +129,7 @@ export default function ProfileScreen() {
     // Constructor badge: check for any 3-star sim play
     if (targetUserId) {
       fetchCompletedPlays(targetUserId)
-        .then((plays) => setHasConstructorBadge(plays.some((p) => Number(p.rating ?? 0) >= 3)))
+        .then((plays) => setHasConstructorBadge(plays.some((p) => p.rating === 'deal_maker')))
         .catch(() => {});
     }
   }, [targetUserId]);

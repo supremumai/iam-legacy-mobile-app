@@ -27,10 +27,18 @@ import {
   SimZoningQuestion,
   SimSurpriseCard,
 } from '../../../lib/simulator';
+import { IMPACT_TYPES } from '../../../lib/simMath';
 
 type LocalFact = Omit<SimDealFact, 'deal_id'> & { _new?: boolean };
 type LocalQuestion = Omit<SimZoningQuestion, 'deal_id'> & { _new?: boolean };
 type LocalCard = Omit<SimSurpriseCard, 'deal_id'> & { _new?: boolean };
+
+const EXPERT_DECISIONS = ['build', 'no_buy', 'other'] as const;
+const DECISION_LABELS = {
+  build: 'simulator.stage7_build_label',
+  no_buy: 'simulator.stage7_pass_label',
+  other: 'simulator.stage7_other_label',
+} as const;
 
 function genTempId() {
   return `tmp_${Math.random().toString(36).slice(2)}`;
@@ -92,6 +100,14 @@ export default function DealFormScreen() {
         supabase.from('sim_zoning_questions').select('*').eq('deal_id', id).order('order_index'),
         supabase.from('sim_surprise_cards').select('*').eq('deal_id', id),
       ]);
+
+      // Saving syncs these lists, so never open the form on a partial load.
+      const loadError = dealRes.error ?? factsRes.error ?? questionsRes.error ?? cardsRes.error;
+      if (loadError) {
+        Alert.alert(t('common.error_title'), loadError.message);
+        router.back();
+        return;
+      }
 
       const d = dealRes.data as any;
       if (d) {
@@ -170,43 +186,52 @@ export default function DealFormScreen() {
 
     if (isEdit) {
       const { error } = await supabase.from('sim_deals').update(fields).eq('id', id!);
-      if (error) { setSaving(false); Alert.alert(t('common.error'), error.message); return; }
+      if (error) { setSaving(false); Alert.alert(t('common.error_title'), error.message); return; }
     } else {
       const { data, error } = await supabase.from('sim_deals').insert(fields).select('id').single();
-      if (error || !data) { setSaving(false); Alert.alert(t('common.error'), error?.message ?? t('common.unknown_error')); return; }
+      if (error || !data) { setSaving(false); Alert.alert(t('common.error_title'), error?.message ?? t('common.unknown_error')); return; }
       dealId = (data as any).id;
     }
 
-    // Sync facts
-    await syncChildList('sim_deal_facts', dealId!, facts, (f, idx) => ({
-      deal_id: dealId,
-      order_index: idx,
-      title: f.title,
-      content: f.content,
-      icon: f.icon ?? 'search-outline',
-    }));
+    try {
+      // Sync facts
+      await syncChildList('sim_deal_facts', dealId!, facts, (f, idx) => ({
+        deal_id: dealId,
+        order_index: idx,
+        title: f.title,
+        content: f.content,
+        icon: f.icon ?? 'search-outline',
+      }));
 
-    // Sync questions
-    await syncChildList('sim_zoning_questions', dealId!, questions, (q, idx) => ({
-      deal_id: dealId,
-      order_index: idx,
-      question: q.question,
-      option_a: q.option_a,
-      option_b: q.option_b,
-      option_c: q.option_c ?? null,
-      correct_option: q.correct_option,
-      explanation: q.explanation,
-    }));
+      // Sync questions
+      await syncChildList('sim_zoning_questions', dealId!, questions, (q, idx) => ({
+        deal_id: dealId,
+        order_index: idx,
+        question: q.question,
+        option_a: q.option_a,
+        option_b: q.option_b,
+        option_c: q.option_c ?? null,
+        correct_option: q.correct_option.trim().toUpperCase(),
+        explanation: q.explanation,
+      }));
 
-    // Sync cards
-    await syncChildList('sim_surprise_cards', dealId!, cards, (c) => ({
-      deal_id: dealId,
-      title: c.title,
-      description: c.description,
-      impact_type: c.impact_type ?? null,
-      impact_amount: c.impact_amount ?? 0,
-      related_fact_title: c.related_fact_title ?? null,
-    }));
+      // Sync cards
+      await syncChildList('sim_surprise_cards', dealId!, cards, (c) => ({
+        deal_id: dealId,
+        title: c.title,
+        description: c.description,
+        impact_type: c.impact_type ?? null,
+        impact_amount: c.impact_amount ?? 0,
+        related_fact_title: c.related_fact_title ?? null,
+      }));
+    } catch (e: any) {
+      setSaving(false);
+      Alert.alert(t('common.error_title'), e?.message ?? t('common.unknown_error'));
+      // The deal itself is saved. Reopen it so a second save updates it instead
+      // of creating a copy, and shows which items made it in.
+      router.replace(`/simulator/admin/deal-form?id=${dealId}` as any);
+      return;
+    }
 
     setSaving(false);
     router.back();
@@ -218,30 +243,24 @@ export default function DealFormScreen() {
     items: T[],
     toRow: (item: T, idx: number) => Record<string, unknown>,
   ) {
-    const existing = items.filter((i) => !i._new);
-    const newItems = items.filter((i) => i._new);
-
-    // Upsert existing
-    for (let idx = 0; idx < existing.length; idx++) {
-      const row = { id: existing[idx].id, ...toRow(existing[idx], idx) };
-      await supabase.from(table).upsert(row);
-    }
-
-    // Insert new
-    for (let idx = 0; idx < newItems.length; idx++) {
-      const row = toRow(newItems[idx], existing.length + idx);
-      await supabase.from(table).insert({ ...row, deal_id: dealId });
-    }
-
-    // Delete removed (items that were in DB but not in current list)
-    // We track by presence: existing IDs that are still in the list are kept
-    const keptIds = new Set(existing.map((i) => i.id));
-    // Fetch current DB IDs
-    const { data } = await supabase.from(table).select('id').eq('deal_id', dealId);
-    const dbIds: string[] = (data ?? []).map((r: any) => r.id);
-    const toDelete = dbIds.filter((dbId) => !keptIds.has(dbId) && !newItems.some((n) => n.id === dbId));
+    // Remove what the admin took off the list. This runs before the inserts:
+    // new rows get their ids from the database and would look removed here.
+    const keptIds = new Set(items.filter((i) => !i._new).map((i) => i.id));
+    const { data, error: readError } = await supabase.from(table).select('id').eq('deal_id', dealId);
+    if (readError) throw readError;
+    const toDelete = (data ?? []).map((r: { id: string }) => r.id).filter((dbId) => !keptIds.has(dbId));
     if (toDelete.length > 0) {
-      await supabase.from(table).delete().in('id', toDelete);
+      const { error } = await supabase.from(table).delete().in('id', toDelete);
+      if (error) throw error;
+    }
+
+    for (let idx = 0; idx < items.length; idx++) {
+      const item = items[idx];
+      const row = { ...toRow(item, idx), deal_id: dealId };
+      const { error } = item._new
+        ? await supabase.from(table).insert(row)
+        : await supabase.from(table).update(row).eq('id', item.id);
+      if (error) throw error;
     }
   }
 
@@ -250,7 +269,7 @@ export default function DealFormScreen() {
     setSaving(true);
     const { error } = await supabase.from('sim_deals').delete().eq('id', id!);
     setSaving(false);
-    if (error) { Alert.alert(t('common.error'), error.message); return; }
+    if (error) { Alert.alert(t('common.error_title'), error.message); return; }
     router.back();
   };
 
@@ -298,6 +317,29 @@ export default function DealFormScreen() {
       {!!opts?.error && (
         <Text style={{ fontFamily: Fonts.body, fontSize: 12, color: colors.error, marginTop: 4 }}>{opts.error}</Text>
       )}
+    </View>
+  );
+
+  // For columns the database restricts to a fixed set of values.
+  const choiceChips = (
+    options: { value: string; label: string }[],
+    selected: string | null,
+    onSelect: (v: string | null) => void,
+  ) => (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 6 }}>
+      {options.map(({ value, label }) => {
+        const active = selected === value;
+        return (
+          <TouchableOpacity
+            key={value}
+            onPress={() => onSelect(active ? null : value)}
+            activeOpacity={0.75}
+            style={{ borderRadius: 99, borderWidth: 1, borderColor: active ? GOLD : colors.border, backgroundColor: active ? GOLD : 'transparent', paddingHorizontal: 12, paddingVertical: 7 }}
+          >
+            <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 13, color: active ? BG : colors.textSecondary }}>{label}</Text>
+          </TouchableOpacity>
+        );
+      })}
     </View>
   );
 
@@ -454,7 +496,11 @@ export default function DealFormScreen() {
           </View>
           <View>
             {fieldLabel(t('simulator.admin_field_expert_decision'))}
-            {textInput(expertDecision, setExpertDecision, 'Build / Pass')}
+            {choiceChips(
+              EXPERT_DECISIONS.map((d) => ({ value: d, label: t(DECISION_LABELS[d]) })),
+              expertDecision,
+              (v) => setExpertDecision(v ?? ''),
+            )}
           </View>
           <View>
             {fieldLabel(t('simulator.admin_field_expert_rationale'))}
@@ -500,7 +546,7 @@ export default function DealFormScreen() {
           <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 16 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
               <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 14, color: GOLD }}>{t('simulator.admin_zoning_section')}</Text>
-              <TouchableOpacity onPress={() => setQuestions((prev) => [...prev, { id: genTempId(), order_index: prev.length, question: '', option_a: '', option_b: '', option_c: null, correct_option: 'a', explanation: '', _new: true }])} activeOpacity={0.7}>
+              <TouchableOpacity onPress={() => setQuestions((prev) => [...prev, { id: genTempId(), order_index: prev.length, question: '', option_a: '', option_b: '', option_c: null, correct_option: 'A', explanation: '', _new: true }])} activeOpacity={0.7}>
                 <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 13, color: GOLD }}>{t('simulator.admin_add_question')}</Text>
               </TouchableOpacity>
             </View>
@@ -552,7 +598,11 @@ export default function DealFormScreen() {
                 </View>
                 <TextInput value={card.title} onChangeText={(v) => setCards((prev) => prev.map((c, i) => i === idx ? { ...c, title: v } : c))} placeholder={t('simulator.admin_surprise_title')} placeholderTextColor={colors.textFaint} style={{ color: colors.textPrimary, fontFamily: Fonts.body, fontSize: 14, backgroundColor: colors.background, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 8, marginBottom: 6 }} />
                 <TextInput value={card.description} onChangeText={(v) => setCards((prev) => prev.map((c, i) => i === idx ? { ...c, description: v } : c))} placeholder={t('simulator.admin_surprise_description')} placeholderTextColor={colors.textFaint} multiline numberOfLines={3} textAlignVertical="top" style={{ color: colors.textPrimary, fontFamily: Fonts.body, fontSize: 14, backgroundColor: colors.background, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 8, marginBottom: 6, minHeight: 64 }} />
-                <TextInput value={card.impact_type ?? ''} onChangeText={(v) => setCards((prev) => prev.map((c, i) => i === idx ? { ...c, impact_type: v || null } : c))} placeholder={t('simulator.admin_surprise_impact_type')} placeholderTextColor={colors.textFaint} style={{ color: colors.textPrimary, fontFamily: Fonts.body, fontSize: 14, backgroundColor: colors.background, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 8, marginBottom: 6 }} />
+                {choiceChips(
+                  IMPACT_TYPES.map((v) => ({ value: v, label: t(`simulator.admin_impact_${v}`) })),
+                  card.impact_type,
+                  (v) => setCards((prev) => prev.map((c, i) => (i === idx ? { ...c, impact_type: v } : c))),
+                )}
                 <TextInput value={card.impact_amount != null ? String(card.impact_amount) : ''} onChangeText={(v) => setCards((prev) => prev.map((c, i) => i === idx ? { ...c, impact_amount: parseFloat(v) || 0 } : c))} placeholder={t('simulator.admin_surprise_impact_amount')} placeholderTextColor={colors.textFaint} keyboardType="numeric" style={{ color: colors.textPrimary, fontFamily: Fonts.body, fontSize: 14, backgroundColor: colors.background, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 8, marginBottom: 6 }} />
                 <TextInput value={card.related_fact_title ?? ''} onChangeText={(v) => setCards((prev) => prev.map((c, i) => i === idx ? { ...c, related_fact_title: v || null } : c))} placeholder={t('simulator.admin_surprise_related_fact')} placeholderTextColor={colors.textFaint} style={{ color: colors.textPrimary, fontFamily: Fonts.body, fontSize: 14, backgroundColor: colors.background, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 8 }} />
               </View>

@@ -89,10 +89,12 @@ export default function CourseDetailScreen() {
 
   const handleStartOrContinue = () => {
     if (!result?.modules?.length) return;
-    const firstUnlocked = result.modules.find(
-      (_, i) => getModuleStatus(result.modules, i, result.progressMap, isAdmin) !== 'locked',
-    );
-    if (firstUnlocked) handleModulePress(firstUnlocked.id);
+    // The next module still to pass; once everything is passed, back to the start.
+    const next =
+      result.modules.find(
+        (_, i) => getModuleStatus(result.modules, i, result.progressMap, isAdmin) === 'unlocked',
+      ) ?? result.modules[0];
+    handleModulePress(next.id);
   };
 
   if (loading) {
@@ -200,7 +202,19 @@ export default function CourseDetailScreen() {
               <Ionicons name={trackIcon as any} size={24} color={colors.gold} />
             </View>
 
-            <View style={{ flex: 1 }}>
+            {isAdmin && (
+              <TouchableOpacity
+                onPress={() => router.push(`/education/admin/course-form?id=${course.id}` as any)}
+                activeOpacity={0.7}
+                hitSlop={10}
+                accessibilityLabel={t('education.admin_edit_course')}
+                style={{ position: 'absolute', top: 0, right: 0, zIndex: 1 }}
+              >
+                <Ionicons name="create-outline" size={20} color={colors.gold} />
+              </TouchableOpacity>
+            )}
+
+            <View style={{ flex: 1, paddingRight: isAdmin ? 28 : 0 }}>
               {!!course.difficulty && (
                 <View
                   style={{

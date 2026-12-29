@@ -13,12 +13,15 @@
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
 import { useColors } from '../../contexts/ThemeContext';
+import { useLanguage } from '../../contexts/LanguageContext';
+import { PASSWORD_RESET_URL } from '../../lib/recoveryLink';
 import { supabase } from '../../lib/supabase';
 
 type FocusedField = 'email' | 'password' | null;
 
 export default function SignInScreen() {
   const router = useRouter();
+  const { t } = useLanguage();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -62,7 +65,7 @@ export default function SignInScreen() {
     setLoading(true);
     const { error: resetError } = await supabase.auth.resetPasswordForEmail(
       email.trim(),
-      { redirectTo: 'iam-legacy-mobile-app://reset-password' }
+      { redirectTo: PASSWORD_RESET_URL }
     );
     setLoading(false);
     if (resetError) {
@@ -88,7 +91,6 @@ export default function SignInScreen() {
         <ScrollView
           style={styles.flex}
           contentContainerStyle={styles.scrollContent}
-          keyboardShouldPersistTaps="handled"
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
@@ -159,6 +161,19 @@ export default function SignInScreen() {
                 <Text style={styles.submitButtonText}>Sign In</Text>
               )}
             </TouchableOpacity>
+
+            {/* Terms notice — members accept the current terms each time they sign in */}
+            <Text style={styles.termsText}>
+              {t('auth.sign_in_terms_prefix')}
+              <Text style={styles.termsLink} onPress={() => router.push('/terms' as any)}>
+                {t('auth.terms_link')}
+              </Text>
+              {t('auth.terms_and')}
+              <Text style={styles.termsLink} onPress={() => router.push('/privacy' as any)}>
+                {t('auth.privacy_link')}
+              </Text>
+              {t('auth.sign_in_terms_suffix')}
+            </Text>
 
             {/* Footer link */}
             <TouchableOpacity
@@ -266,6 +281,18 @@ function createStyles(colors: ReturnType<typeof useColors>) {
     fontFamily: 'Inter_700Bold',
     fontSize: 16,
     color: colors.background,
+  },
+  termsText: {
+    fontFamily: 'Inter_400Regular',
+    fontSize: 12,
+    lineHeight: 18,
+    color: colors.textMuted,
+    textAlign: 'center',
+    marginTop: 16,
+  },
+  termsLink: {
+    color: colors.gold,
+    textDecorationLine: 'underline',
   },
   footerLink: {
     marginTop: 24,

@@ -10,10 +10,6 @@
     "section_account": "Cuenta",
     "edit_profile": "Editar Perfil",
     "change_password": "Cambiar Contraseña",
-    "password_sent": "✓ Correo enviado — revisa tu bandeja",
-    "password_sent_badge": "Enviado",
-    "section_notifications": "Notificaciones",
-    "push_notifications": "Notificaciones Push",
     "section_danger": "Zona de Peligro",
     "delete_account": "Eliminar Cuenta",
     "sign_out": "Cerrar Sesión",
@@ -21,7 +17,6 @@
     "delete_modal_body": "Esta acción es permanente e irreversible. Se eliminarán todos tus datos, publicaciones y conexiones.",
     "delete_confirm": "Sí, eliminar mi cuenta",
     "deleting": "Eliminando…",
-    "password_error": "No se pudo enviar el correo. Intenta de nuevo.",
     "delete_error": "No se pudo eliminar la cuenta. Intenta de nuevo.",
     "update_status_title": "Estado de Actualización",
     "update_status_current": "Actualización Actual",
@@ -247,7 +242,8 @@
   "legal": {
     "privacy_title": "Política de Privacidad",
     "terms_title": "Términos de Uso",
-    "last_updated": "Última actualización: enero 2025"
+    "last_updated": "Última actualización: enero 2025",
+    "terms_last_updated": "Última actualización: diciembre de 2026"
   },
   "event_detail": {
     "could_not_load": "No se pudo cargar el evento",
@@ -623,7 +619,10 @@
     "stage5_of_loan": "del préstamo",
     "stage5_loan_total": "Costo Total del Préstamo",
     "no_deals_yet": "Sin deals aún. Crea uno con el botón de arriba.",
-    "no_deals_member": "No hay deals disponibles aún. Vuelve pronto."
+    "no_deals_member": "No hay deals disponibles aún. Vuelve pronto.",
+    "admin_impact_cost_increase": "Aumento de costo",
+    "admin_impact_value_change": "Cambio de valor",
+    "admin_impact_info": "Solo informativo"
   },
   "moderation": {
     "report": "Reportar",
@@ -642,7 +641,7 @@
     "block_user": "Bloquear usuario",
     "unblock_user": "Desbloquear",
     "block_title": "¿Bloquear a {{name}}?",
-    "block_body": "Ya no verás sus publicaciones ni comentarios, y su contenido desaparecerá de tus feeds de inmediato. Puedes desbloquearlo cuando quieras en Configuración.",
+    "block_body": "Ya no verás sus publicaciones ni comentarios, y su contenido desaparecerá de tus feeds de inmediato. Puedes desbloquearlo cuando quieras en Configuración. Avisaremos a nuestro equipo.",
     "block_confirm": "Bloquear",
     "block_error": "No se pudo bloquear a este usuario. Inténtalo de nuevo.",
     "unblock_error": "No se pudo desbloquear a este usuario. Inténtalo de nuevo.",
@@ -693,6 +692,15 @@
     "terms_link": "Términos de Uso",
     "terms_and": " y la ",
     "privacy_link": "Política de Privacidad",
-    "terms_required": "Debes aceptar los Términos de Uso y la Política de Privacidad para crear una cuenta."
+    "terms_required": "Debes aceptar los Términos de Uso y la Política de Privacidad para crear una cuenta.",
+    "sign_in_terms_prefix": "Al iniciar sesión aceptas los ",
+    "sign_in_terms_suffix": ". Tenemos cero tolerancia con el contenido ofensivo y los usuarios abusivos.",
+    "reset_title": "Crea una nueva contraseña",
+    "reset_new_password": "Nueva contraseña",
+    "reset_save": "Guardar contraseña",
+    "reset_done": "Tu contraseña se actualizó.",
+    "reset_continue": "Continuar",
+    "reset_back": "Volver",
+    "reset_link_invalid": "Este enlace no es válido o ya venció. Usa \"Forgot Password?\" en la pantalla de inicio de sesión para recibir uno nuevo."
   }
 }

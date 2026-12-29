@@ -489,7 +489,7 @@ export default function CommentThread({
   const handleSubmit = async () => {
     if (!user?.id || submitting) return;
     const trimmed = inputText.trim();
-    if (!trimmed || trimmed.length > 2000) return;
+    if (!trimmed || trimmed.length > COMMENT_MAX) return;
 
     // Depth cap: replying to a reply attaches to the grandparent
     const parentId = replyingTo
@@ -698,6 +698,7 @@ export default function CommentThread({
                 moderation.openBlock({
                   userId: optionsComment.user_id,
                   name: resolveDisplayName(optionsComment.author),
+                  content: { type: 'comment', id: optionsComment.id },
                 }),
             },
           ]}
@@ -797,6 +798,7 @@ export default function CommentThread({
               moderation.openBlock({
                 userId: optionsComment.user_id,
                 name: resolveDisplayName(optionsComment.author),
+                  content: { type: 'comment', id: optionsComment.id },
               }),
           },
         ]}

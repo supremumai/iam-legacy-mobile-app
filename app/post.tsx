@@ -39,6 +39,7 @@ export default function PostScreen() {
   const [loading, setLoading] = useState(true);
   // null = still loading / success; string = fetch error; 'not_found' = deleted post
   const [fetchError, setFetchError] = useState<string | 'not_found' | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const colors = useColors();
 
   // ─── Missing id param guard ──────────────────────────────────────────────
@@ -120,7 +121,7 @@ export default function PostScreen() {
     return () => {
       cancelled = true;
     };
-  }, [id, user?.id]);
+  }, [id, user?.id, reloadKey]);
 
   // ─── Silent focus-refetch ─────────────────────────────────────────────────
   // Runs every time this screen regains focus (e.g. returning from edit-post).
@@ -336,8 +337,8 @@ export default function PostScreen() {
           </Text>
           <Pressable
             onPress={() => {
-              setFetchError(null);
               setLoading(true);
+              setReloadKey((k) => k + 1);
             }}
             style={({ pressed }) => ({
               backgroundColor: colors.gold,
@@ -378,6 +379,7 @@ export default function PostScreen() {
                   pollMeta={pollMeta}
                   currentUserId={user?.id}
                   onVoteChange={setPollMeta}
+                  onDeleted={() => router.back()}
                 />
               ) : (
                 <PostCard

@@ -115,7 +115,7 @@ export default function PostComposer({ onPostCreated }: PostComposerProps) {
   // ── Post handler ──────────────────────────────────────────────────────────
   const handlePost = async () => {
     if (!user) return;
-    if (trimmed.length === 0 || trimmed.length > 2000) return;
+    if (trimmed.length === 0 || trimmed.length > POST_MAX) return;
 
     setSubmitting(true);
     try {

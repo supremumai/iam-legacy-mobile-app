@@ -10,10 +10,6 @@
     "section_account": "Account",
     "edit_profile": "Edit Profile",
     "change_password": "Change Password",
-    "password_sent": "✓ Email sent — check your inbox",
-    "password_sent_badge": "Sent",
-    "section_notifications": "Notifications",
-    "push_notifications": "Push Notifications",
     "section_danger": "Danger Zone",
     "delete_account": "Delete Account",
     "sign_out": "Sign Out",
@@ -21,7 +17,6 @@
     "delete_modal_body": "This action is permanent and irreversible. All your data, posts and connections will be deleted.",
     "delete_confirm": "Yes, delete my account",
     "deleting": "Deleting…",
-    "password_error": "Could not send email. Please try again.",
     "delete_error": "Could not delete account. Please try again.",
     "update_status_title": "Update Status",
     "update_status_current": "Current Update",
@@ -247,7 +242,8 @@
   "legal": {
     "privacy_title": "Privacy Policy",
     "terms_title": "Terms of Use",
-    "last_updated": "Last updated: January 2025"
+    "last_updated": "Last updated: January 2025",
+    "terms_last_updated": "Last updated: December 2026"
   },
   "event_detail": {
     "could_not_load": "Could not load event",
@@ -623,7 +619,10 @@
     "stage5_of_loan": "of loan",
     "stage5_loan_total": "Total Loan Cost",
     "no_deals_yet": "No deals yet. Create one with the button above.",
-    "no_deals_member": "No deals available yet. Check back soon."
+    "no_deals_member": "No deals available yet. Check back soon.",
+    "admin_impact_cost_increase": "Cost increase",
+    "admin_impact_value_change": "Value change",
+    "admin_impact_info": "Info only"
   },
   "moderation": {
     "report": "Report",
@@ -642,7 +641,7 @@
     "block_user": "Block user",
     "unblock_user": "Unblock",
     "block_title": "Block {{name}}?",
-    "block_body": "You won't see their posts or comments anymore, and their content will disappear from your feeds right away. You can unblock them any time in Settings.",
+    "block_body": "You won't see their posts or comments anymore, and their content will disappear from your feeds right away. You can unblock them any time in Settings. Our team will be notified.",
     "block_confirm": "Block",
     "block_error": "Could not block this user. Please try again.",
     "unblock_error": "Could not unblock this user. Please try again.",
@@ -693,6 +692,15 @@
     "terms_link": "Terms of Use",
     "terms_and": " and the ",
     "privacy_link": "Privacy Policy",
-    "terms_required": "You must accept the Terms of Use and Privacy Policy to create an account."
+    "terms_required": "You must accept the Terms of Use and Privacy Policy to create an account.",
+    "sign_in_terms_prefix": "By signing in you agree to the ",
+    "sign_in_terms_suffix": ". We have zero tolerance for objectionable content or abusive users.",
+    "reset_title": "Set a new password",
+    "reset_new_password": "New password",
+    "reset_save": "Save password",
+    "reset_done": "Your password has been updated.",
+    "reset_continue": "Continue",
+    "reset_back": "Go back",
+    "reset_link_invalid": "This reset link is invalid or has expired. Use \"Forgot Password?\" on the sign-in screen to get a new one."
   }
 }

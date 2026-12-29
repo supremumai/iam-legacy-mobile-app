@@ -42,7 +42,7 @@ export default function TrackFormScreen() {
   const [tagline, setTagline] = useState('');
   const [description, setDescription] = useState('');
   const [thumbnailUrl, setThumbnailUrl] = useState<string | null>(null);
-  const [orderIndex, setOrderIndex] = useState(1);
+  const [orderIndex, setOrderIndex] = useState(0);
   const [isPublished, setIsPublished] = useState(false);
   const [titleError, setTitleError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -66,7 +66,7 @@ export default function TrackFormScreen() {
         setTagline(data.tagline ?? '');
         setDescription(data.description ?? '');
         setThumbnailUrl(data.thumbnail_url ?? null);
-        setOrderIndex(data.order_index ?? 1);
+        setOrderIndex(data.order_index ?? 0);
         setIsPublished(data.is_published ?? false);
       }
       setLoading(false);
@@ -105,7 +105,7 @@ export default function TrackFormScreen() {
     }
     setSaving(false);
     if (err) {
-      Alert.alert(t('common.error'), err);
+      Alert.alert(t('common.error_title'), err);
     } else {
       router.back();
     }
@@ -117,7 +117,7 @@ export default function TrackFormScreen() {
     const err = await deleteTrack(id!);
     setSaving(false);
     if (err) {
-      Alert.alert(t('common.error'), err);
+      Alert.alert(t('common.error_title'), err);
     } else {
       router.back();
     }
@@ -276,7 +276,7 @@ export default function TrackFormScreen() {
             </Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
               <TouchableOpacity
-                onPress={() => setOrderIndex((v) => Math.max(1, v - 1))}
+                onPress={() => setOrderIndex((v) => Math.max(0, v - 1))}
                 activeOpacity={0.75}
                 style={{ width: 36, height: 36, borderRadius: 8, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' }}
               >
@@ -305,6 +305,19 @@ export default function TrackFormScreen() {
               thumbColor={isPublished ? GOLD : colors.textSecondary}
             />
           </View>
+
+          {isEdit && (
+            <TouchableOpacity
+              onPress={() => router.push(`/education/admin/course-form?track_id=${id}` as any)}
+              activeOpacity={0.75}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6 }}
+            >
+              <Ionicons name="add-circle-outline" size={20} color={GOLD} />
+              <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 14, color: GOLD }}>
+                {t('education.admin_new_course')}
+              </Text>
+            </TouchableOpacity>
+          )}
 
           {/* Save button */}
           <TouchableOpacity

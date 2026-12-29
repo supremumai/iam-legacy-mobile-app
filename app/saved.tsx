@@ -21,11 +21,17 @@ import { excludeBlocked } from '../lib/moderation';
 import { useLanguage } from '../contexts/LanguageContext';
 import { supabase } from '../lib/supabase';
 import { toggleSave } from '../lib/saves';
-import { HomeEventCard, HomePostCard, HomeResourceCard } from '../lib/home';
+import { HomeEventCard, HomePostCard as FullHomePostCard, HomeResourceCard } from '../lib/home';
 import { formatMonthDayLabel } from '../lib/dateFormat';
 import { findFirstYouTubeVideoId, youTubeThumbnailUrl, youTubeWatchUrl } from '../lib/youtube';
 import { Fonts } from '../constants/fonts';
 import { useColors } from '../contexts/ThemeContext';
+
+// This screen only loads the fields it shows.
+type HomePostCard = Pick<
+  FullHomePostCard,
+  'id' | 'authorId' | 'content' | 'image_url' | 'created_at' | 'authorName'
+>;
 
 // ─── Display-name helper (mirrors private fn in lib/home.ts) ─────────────────
 

@@ -14,11 +14,7 @@ import { useLanguage } from '../../../contexts/LanguageContext';
 import { useColors } from '../../../contexts/ThemeContext';
 import { Fonts } from '../../../constants/fonts';
 import { fetchPlay, updatePlay } from '../../../lib/simulator';
-
-// ── Tunable constants ─────────────────────────────────────────────
-const LOAN_ANNUAL_RATE = 0.12; // 12% annual hard money rate
-const LOAN_POINTS = 0.02;      // 2% origination points on financed amount
-// ─────────────────────────────────────────────────────────────────
+import { calcLoan, LOAN_ANNUAL_RATE, LOAN_POINTS } from '../../../lib/simMath';
 
 const CARD_BG = '#1c1a14';
 
@@ -65,17 +61,9 @@ export default function LoanScreen() {
 
   const downPct = DOWN_PCT_OPTIONS[downPctIdx] / 100;
   const purchasePrice = numbers.purchase_price ?? 0;
-  const constructionCost = numbers.construction_cost ?? 0;
-  const loanBase = purchasePrice + constructionCost;
-  const loanAmount = loanBase * (1 - downPct);
-  const downPayment = loanBase * downPct;
-  const points = loanAmount * LOAN_POINTS;
-  const monthlyRate = LOAN_ANNUAL_RATE / 12;
+  const { loanBase, loanAmount, downPayment, points, interest, outOfPocket, netProfit: netProfitCalc } =
+    calcLoan(numbers, downPct);
   const holdingMonths = numbers.holding_months ?? 12;
-  const interest = loanAmount * monthlyRate * holdingMonths;
-  const outOfPocket = downPayment + points + interest;
-  // net = sale - purchase - construction - holding - closing - points - interest
-  const netProfitCalc = (numbers.sale_price ?? 0) - purchasePrice - constructionCost - (numbers.holding_cost ?? 0) - (numbers.closing_cost ?? 0) - points - interest;
   const profitColor = netProfitCalc < 0 ? colors.error : netProfitCalc < purchasePrice * 0.05 ? colors.textMuted : GOLD;
   const barPct = Math.max(0, Math.min(netProfitCalc / (Math.max(purchasePrice, 200000) * 0.6), 1)) * 100;
 

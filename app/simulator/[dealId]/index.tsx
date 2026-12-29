@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Dimensions,
   Image,
   Pressable,
   ScrollView,
   Text,
   TouchableOpacity,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SimModal } from '../../../components/SimModal';
@@ -20,11 +20,10 @@ import { useColors } from '../../../contexts/ThemeContext';
 import { Fonts } from '../../../constants/fonts';
 import { fetchDealFull, createPlay, fetchLastPlayForDeal, SimDealFull, SimPlay } from '../../../lib/simulator';
 
-const { width } = Dimensions.get('window');
-// 16:9 hero height — shows the full horizontal width of a landscape property photo
-const HERO_HEIGHT = Math.round(width * 9 / 16);
-
 export default function Stage1Screen() {
+  const { width } = useWindowDimensions();
+  // 16:9 hero height — shows the full horizontal width of a landscape property photo
+  const heroHeight = Math.round((width * 9) / 16);
   const { dealId } = useLocalSearchParams<{ dealId: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -105,15 +104,15 @@ export default function Stage1Screen() {
 
       <ScrollView bounces={false} showsVerticalScrollIndicator={false}>
         {/* 16:9 hero image with bottom gradient scrim */}
-        <View style={{ width, height: HERO_HEIGHT + insets.top, overflow: 'hidden' }}>
+        <View style={{ width, height: heroHeight + insets.top, overflow: 'hidden' }}>
           {deal.image_url ? (
             <Image
               source={{ uri: deal.image_url }}
-              style={{ width, height: HERO_HEIGHT + insets.top }}
+              style={{ width, height: heroHeight + insets.top }}
               resizeMode="cover"
             />
           ) : (
-            <View style={{ width, height: HERO_HEIGHT + insets.top, backgroundColor: colors.surfaceDeep, alignItems: 'center', justifyContent: 'center' }}>
+            <View style={{ width, height: heroHeight + insets.top, backgroundColor: colors.surfaceDeep, alignItems: 'center', justifyContent: 'center' }}>
               <Ionicons name="business-outline" size={64} color={GOLD} style={{ opacity: 0.3 }} />
             </View>
           )}

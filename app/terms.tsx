@@ -46,7 +46,7 @@ export default function TermsScreen() {
         showsVerticalScrollIndicator={false}
       >
         <Text style={{ fontFamily: Fonts.body, fontSize: 12, color: colors.textMuted, marginBottom: 24 }}>
-          {t('legal.last_updated')}
+          {t('legal.terms_last_updated')}
         </Text>
 
         <Section title="1. Acceptance of Terms" colors={colors}>
@@ -62,7 +62,7 @@ export default function TermsScreen() {
         </Section>
 
         <Section title="4. Community Standards" colors={colors}>
-          {`When using I Am Legacy, you agree not to:\n• Post content that is abusive, harassing, or discriminatory\n• Impersonate other people or organizations\n• Share spam, fraudulent, or misleading content\n• Violate any applicable laws or regulations\n• Interfere with the proper operation of the platform`}
+          {`I Am Legacy has zero tolerance for objectionable content and abusive users. Content that breaks these rules is removed, and the accounts responsible may be suspended or terminated.\n\nWhen using I Am Legacy, you agree not to:\n• Post content that is abusive, harassing, hateful, sexually explicit, violent, or discriminatory\n• Impersonate other people or organizations\n• Share spam, fraudulent, or misleading content\n• Violate any applicable laws or regulations\n• Interfere with the proper operation of the platform\n\nYou can report any post, comment, or member, and block any member, from the options menu on their content or profile. Blocking hides that member's content from you immediately and notifies our moderation team, who review reports and act on them.`}
         </Section>
 
         <Section title="5. Content Ownership" colors={colors}>
