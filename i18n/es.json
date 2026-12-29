@@ -34,7 +34,10 @@
     "update_status_load_logs": "Cargar Registros",
     "update_status_logs_empty": "No se encontraron entradas de registro.",
     "section_admin": "Administrador",
-    "update_status_row": "Estado de Actualización"
+    "update_status_row": "Estado de Actualización",
+    "section_app": "Aplicación",
+    "section_support": "Ayuda e información",
+    "save_changes": "Guardar cambios"
   },
   "common": {
     "cancel": "Cancelar",
@@ -45,7 +48,9 @@
     "filter_all": "Todos",
     "error_title": "Error",
     "yes": "Sí",
-    "no": "No"
+    "no": "No",
+    "search": "Buscar…",
+    "no_results": "Sin resultados"
   },
   "create_event": {
     "title_create": "Crear evento",
@@ -117,7 +122,11 @@
     "no_courses_yet": "Aún no hay cursos",
     "one_module": "1 módulo",
     "count_modules": "%{count} módulos",
-    "see_more": "Ver más"
+    "see_more": "Ver más",
+    "good_morning": "Buenos días",
+    "good_afternoon": "Buenas tardes",
+    "good_evening": "Buenas noches",
+    "see_all": "Ver todo"
   },
   "composer": {
     "tab_post": "Post",
@@ -133,7 +142,10 @@
     "add_option": "Agregar opción",
     "allow_multiple": "Permitir múltiples respuestas",
     "submit_poll": "Publicar",
-    "could_not_publish_poll": "No se pudo publicar la encuesta"
+    "could_not_publish_poll": "No se pudo publicar la encuesta",
+    "prompt": "Comparte algo con la comunidad…",
+    "add_photo": "Agregar foto",
+    "close": "Cerrar"
   },
   "community": {
     "title": "Comunidad",
@@ -158,7 +170,11 @@
     "poll_closes_under_1h_suffix": " · cierra en menos de 1h",
     "poll_closes_in_hours_suffix": " · cierra en %{hours}h",
     "poll_closes_in_days_suffix": " · cierra en %{days}d",
-    "could_not_vote": "No se pudo votar"
+    "could_not_vote": "No se pudo votar",
+    "like": "Me gusta",
+    "comments": "Comentarios",
+    "save": "Guardar",
+    "options": "Opciones"
   },
   "drawer": {
     "greeting_fallback": "amigo",
@@ -173,7 +189,14 @@
     "about": "Acerca de",
     "privacy_policy": "Política de Privacidad",
     "terms_of_use": "Términos de Uso",
-    "log_out": "Cerrar sesión"
+    "log_out": "Cerrar sesión",
+    "home": "Inicio",
+    "topics": "Temas",
+    "settings": "Configuración",
+    "menu": "Abrir menú",
+    "profile": "Ver perfil",
+    "main_section": "Principal",
+    "explore_section": "Explorar"
   },
   "invite": {
     "title": "Invitar Amigos",
@@ -284,7 +307,8 @@
     "error_title": "Error",
     "error_generic": "No se pudo actualizar el estado de administrador.",
     "error_last_admin": "Este es el único administrador. Promueve a alguien más primero.",
-    "error_no_permission": "No tienes permiso para hacer esto."
+    "error_no_permission": "No tienes permiso para hacer esto.",
+    "admin_switch": "Admin"
   },
   "saved": {
     "title": "Guardados",
@@ -293,7 +317,9 @@
     "empty_title": "Aún no hay elementos guardados",
     "empty_body": "Guarda publicaciones, eventos y videos para encontrarlos aquí.",
     "could_not_remove": "No se pudo eliminar el guardado",
-    "could_not_open_video": "No se pudo abrir el video"
+    "could_not_open_video": "No se pudo abrir el video",
+    "remove": "Quitar de guardados",
+    "section_posts": "Publicaciones"
   },
   "profile": {
     "could_not_load": "No se pudo cargar el perfil",
@@ -308,7 +334,11 @@
     "action_settings": "Ajustes",
     "about_section": "Acerca de",
     "bio_empty": "Agrega una biografía para contarle a la comunidad quién eres.",
-    "add_bio": "Agregar bio"
+    "add_bio": "Agregar bio",
+    "stat_points": "Puntos",
+    "edit_profile": "Editar perfil",
+    "options": "Opciones",
+    "level": "Nivel %{level}"
   },
   "education": {
     "title": "Educación",
@@ -388,7 +418,7 @@
     "admin_new_module": "Nuevo Módulo",
     "admin_edit_track": "Editar Track",
     "admin_edit_course": "Editar Curso",
-    "admin_edit_module": "Editar Módulo",
+    "admin_edit_module": "Editar módulo",
     "admin_delete": "Eliminar",
     "admin_delete_track_warn": "Esto eliminará permanentemente todos los cursos y módulos.",
     "admin_delete_course_warn": "Esto eliminará permanentemente todos los módulos.",
@@ -411,15 +441,38 @@
     "admin_delete_question": "Eliminar Pregunta",
     "admin_delete_question_confirm": "¿Eliminar esta pregunta del quiz?",
     "tab_courses": "Cursos",
-    "tab_simulator": "Simulador"
+    "tab_simulator": "Simulador",
+    "module_n": "Módulo %{n}",
+    "admin_module_options": "Opciones del módulo",
+    "admin_move_up": "Subir",
+    "admin_move_down": "Bajar"
   },
   "post": {
     "char_counter": "%{count} / %{max}",
-    "char_limit_exceeded": "La publicación es demasiado larga"
+    "char_limit_exceeded": "La publicación es demasiado larga",
+    "title": "Publicación",
+    "not_found": "Esta publicación ya no está disponible.",
+    "share": "Compartir",
+    "share_message": "%{name} en I Am Legacy: \"%{content}\"",
+    "no_edit_access": "No tienes acceso para editar esta publicación.",
+    "could_not_update": "No se pudo actualizar la publicación",
+    "change_photo": "Cambiar foto",
+    "remove_photo": "Quitar foto"
   },
   "comment": {
     "char_counter": "%{count} / %{max}",
-    "char_limit_exceeded": "El comentario es demasiado largo"
+    "char_limit_exceeded": "El comentario es demasiado largo",
+    "title": "Comentarios",
+    "empty": "Aún no hay comentarios",
+    "empty_body": "Sé la primera persona en comentar.",
+    "reply": "Responder",
+    "replying_to": "Respondiendo a %{name}",
+    "write_reply": "Escribe una respuesta…",
+    "write_comment": "Agrega un comentario…",
+    "send": "Enviar",
+    "delete": "Eliminar comentario",
+    "could_not_comment": "No se pudo comentar",
+    "could_not_delete": "No se pudo eliminar"
   },
   "add_resource": {
     "title": "Compartir un video",
@@ -477,7 +530,7 @@
     "stage3_results_btn": "Ver los números",
     "stage4_title": "Los Números",
     "stage4_badge": "Números",
-    "stage4_counter_label": "El Contador",
+    "stage4_counter_label": "Ganancia estimada",
     "stage4_build_sqft": "Tamaño de Construcción",
     "stage4_holding": "Tiempo de Tenencia",
     "stage4_sale_price": "Precio de Venta",
@@ -622,7 +675,13 @@
     "no_deals_member": "No hay deals disponibles aún. Vuelve pronto.",
     "admin_impact_cost_increase": "Aumento de costo",
     "admin_impact_value_change": "Cambio de valor",
-    "admin_impact_info": "Solo informativo"
+    "admin_impact_info": "Solo informativo",
+    "step_of": "Paso %{step} de %{total}",
+    "decrease": "Disminuir",
+    "increase": "Aumentar",
+    "stage2_research": "Investiga",
+    "admin_expert_section": "Análisis del experto",
+    "admin_fact_n": "Dato %{n}"
   },
   "moderation": {
     "report": "Reportar",
@@ -701,6 +760,45 @@
     "reset_done": "Tu contraseña se actualizó.",
     "reset_continue": "Continuar",
     "reset_back": "Volver",
-    "reset_link_invalid": "Este enlace no es válido o ya venció. Usa \"Forgot Password?\" en la pantalla de inicio de sesión para recibir uno nuevo."
+    "reset_link_invalid": "Este enlace no es válido o ya venció. Usa \"Forgot Password?\" en la pantalla de inicio de sesión para recibir uno nuevo.",
+    "email_password_required": "El correo y la contraseña son obligatorios.",
+    "enter_email_first": "Escribe tu correo arriba y luego toca ¿Olvidaste tu contraseña?",
+    "welcome_back": "Hola de nuevo",
+    "sign_in_subtitle": "Inicia sesión en tu cuenta",
+    "forgot_password": "¿Olvidaste tu contraseña?",
+    "reset_sent": "Te enviamos un correo para restablecer tu contraseña. Revisa tu bandeja.",
+    "no_account": "¿No tienes una cuenta?",
+    "get_started": "Comenzar",
+    "tagline": "Construye tu Legado",
+    "welcome_body": "Únete a una comunidad de inversionistas, emprendedores y líderes."
+  },
+  "topics": {
+    "title": "Temas",
+    "subtitle": "Únete a temas para personalizar tu experiencia",
+    "could_not_load": "No se pudieron cargar los temas",
+    "one_member": "1 miembro",
+    "count_members": "%{count} miembros",
+    "join": "Unirme",
+    "joined": "Unido",
+    "could_not_join": "No se pudo unir al tema",
+    "could_not_leave": "No se pudo salir del tema",
+    "empty": "No hay temas disponibles"
+  },
+  "notifications": {
+    "title": "Notificaciones",
+    "could_not_load": "No se pudieron cargar las notificaciones",
+    "empty": "Aún no hay notificaciones",
+    "empty_body": "Cuando alguien reaccione o comente en tus publicaciones, lo verás aquí.",
+    "liked_post": " le dio me gusta a tu publicación",
+    "commented_post": " comentó en tu publicación",
+    "mentioned_you": " te mencionó en una publicación",
+    "replied_comment": " respondió a tu comentario"
+  },
+  "leaderboard": {
+    "title": "Clasificación",
+    "subtitle": "Clasificación histórica de la comunidad",
+    "could_not_load": "No se pudo cargar la clasificación",
+    "empty": "Aún no hay clasificación",
+    "points_short": "pts"
   }
 }

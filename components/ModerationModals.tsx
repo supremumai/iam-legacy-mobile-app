@@ -1,15 +1,5 @@
 import { useState } from 'react';
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  Pressable,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../contexts/AuthContext';
 import { useBlocks } from '../contexts/BlocksContext';
@@ -17,8 +7,6 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { useColors } from '../contexts/ThemeContext';
 import { Fonts } from '../constants/fonts';
 import { REPORT_REASONS, ReportReason, ReportTargetType, submitReport } from '../lib/moderation';
-
-const SHEET_BG = '#1c1a14';
 
 export interface ReportTarget {
   type: ReportTargetType;
@@ -81,15 +69,15 @@ function ReportModal({ target, onClose }: { target: ReportTarget | null; onClose
         style={{ flex: 1, justifyContent: 'flex-end' }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.55)' }} onPress={close} />
+        <Pressable style={{ flex: 1, backgroundColor: colors.overlay }} onPress={close} />
         <View
           style={{
-            backgroundColor: SHEET_BG,
+            backgroundColor: colors.surface,
             borderTopLeftRadius: 16,
             borderTopRightRadius: 16,
-            borderWidth: 1,
-            borderBottomWidth: 0,
-            borderColor: colors.gold,
+            width: '100%',
+            maxWidth: 560,
+            alignSelf: 'center',
             paddingBottom: 32,
           }}
         >
@@ -100,44 +88,43 @@ function ReportModal({ target, onClose }: { target: ReportTarget | null; onClose
           {sent ? (
             <View style={{ alignItems: 'center', paddingHorizontal: 28, paddingTop: 16 }}>
               <Ionicons name="checkmark-circle-outline" size={40} color={colors.gold} />
-              <Text style={{ fontFamily: Fonts.heading, fontSize: 18, color: colors.gold, marginTop: 10, textAlign: 'center' }}>
+              <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 18, color: colors.textPrimary, marginTop: 10, textAlign: 'center' }}>
                 {t('moderation.thanks_title')}
               </Text>
-              <Text style={{ fontFamily: Fonts.body, fontSize: 14, color: colors.textSecondary, marginTop: 8, textAlign: 'center', lineHeight: 22 }}>
+              <Text style={{ fontFamily: Fonts.body, fontSize: 15, color: colors.textSecondary, marginTop: 8, textAlign: 'center', lineHeight: 24 }}>
                 {t('moderation.thanks_body')}
               </Text>
               <TouchableOpacity
                 onPress={close}
                 activeOpacity={0.75}
-                style={{ alignSelf: 'stretch', backgroundColor: colors.gold, borderRadius: 8, paddingVertical: 13, alignItems: 'center', marginTop: 22 }}
+                style={{ alignSelf: 'stretch', backgroundColor: colors.gold, borderRadius: 14, paddingVertical: 13, alignItems: 'center', marginTop: 22 }}
               >
-                <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 15, color: colors.background }}>OK</Text>
+                <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 16, color: colors.background }}>{t('common.ok')}</Text>
               </TouchableOpacity>
             </View>
           ) : (
             <View>
-              <Text style={{ fontFamily: Fonts.heading, fontSize: 18, color: colors.gold, textAlign: 'center', paddingHorizontal: 20 }}>
+              <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 18, color: colors.textPrimary, textAlign: 'center', paddingHorizontal: 16 }}>
                 {target?.type === 'user' ? t('moderation.report_user_title') : t('moderation.report_title')}
               </Text>
-              <Text style={{ fontFamily: Fonts.body, fontSize: 13, color: colors.textMuted, textAlign: 'center', marginTop: 4, marginBottom: 8, paddingHorizontal: 20 }}>
+              <Text style={{ fontFamily: Fonts.body, fontSize: 14, color: colors.textMuted, textAlign: 'center', marginTop: 4, marginBottom: 8, paddingHorizontal: 16 }}>
                 {t('moderation.report_subtitle')}
               </Text>
 
               {REPORT_REASONS.map((r, i) => {
                 const selected = reason === r;
                 return (
-                  <Pressable
+                  <TouchableOpacity
                     key={r}
                     onPress={() => setReason(r)}
-                    style={({ pressed }) => ({
+                    activeOpacity={0.7} style={{
                       flexDirection: 'row',
                       alignItems: 'center',
                       paddingHorizontal: 24,
                       paddingVertical: 14,
-                      opacity: pressed ? 0.7 : 1,
                       borderTopWidth: i === 0 ? 1 : 0,
                       borderTopColor: colors.borderSubtle,
-                    })}
+                    }}
                   >
                     <Ionicons
                       name={selected ? 'radio-button-on' : 'radio-button-off'}
@@ -148,11 +135,11 @@ function ReportModal({ target, onClose }: { target: ReportTarget | null; onClose
                     <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 16, color: colors.textPrimary }}>
                       {t(`moderation.reason_${r}`)}
                     </Text>
-                  </Pressable>
+                  </TouchableOpacity>
                 );
               })}
 
-              <View style={{ paddingHorizontal: 20, paddingTop: 6 }}>
+              <View style={{ paddingHorizontal: 16, paddingTop: 6 }}>
                 <TextInput
                   value={details}
                   onChangeText={setDetails}
@@ -163,20 +150,20 @@ function ReportModal({ target, onClose }: { target: ReportTarget | null; onClose
                   style={{
                     minHeight: 64,
                     maxHeight: 110,
-                    backgroundColor: colors.surface,
+                    backgroundColor: colors.surfaceAlt,
                     borderWidth: 1,
                     borderColor: colors.border,
-                    borderRadius: 8,
+                    borderRadius: 14,
                     paddingHorizontal: 14,
                     paddingVertical: 10,
                     color: colors.textPrimary,
                     fontFamily: Fonts.body,
-                    fontSize: 14,
+                    fontSize: 15,
                     textAlignVertical: 'top',
                   }}
                 />
                 {!!error && (
-                  <Text style={{ fontFamily: Fonts.body, fontSize: 13, color: colors.error, marginTop: 8 }}>{error}</Text>
+                  <Text style={{ fontFamily: Fonts.body, fontSize: 14, color: colors.error, marginTop: 8 }}>{error}</Text>
                 )}
                 <TouchableOpacity
                   onPress={submit}
@@ -184,7 +171,7 @@ function ReportModal({ target, onClose }: { target: ReportTarget | null; onClose
                   activeOpacity={0.75}
                   style={{
                     backgroundColor: colors.gold,
-                    borderRadius: 8,
+                    borderRadius: 14,
                     paddingVertical: 13,
                     alignItems: 'center',
                     marginTop: 14,
@@ -194,13 +181,13 @@ function ReportModal({ target, onClose }: { target: ReportTarget | null; onClose
                   {submitting ? (
                     <ActivityIndicator color={colors.background} />
                   ) : (
-                    <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 15, color: colors.background }}>
+                    <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 16, color: colors.background }}>
                       {t('moderation.submit')}
                     </Text>
                   )}
                 </TouchableOpacity>
                 <TouchableOpacity onPress={close} activeOpacity={0.7} style={{ paddingVertical: 13, alignItems: 'center' }}>
-                  <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 15, color: colors.textSecondary }}>
+                  <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 16, color: colors.textSecondary }}>
                     {t('common.cancel')}
                   </Text>
                 </TouchableOpacity>
@@ -240,37 +227,37 @@ function BlockModal({ target, onClose }: { target: BlockTarget | null; onClose: 
 
   return (
     <Modal visible={!!target} transparent animationType="fade" onRequestClose={close}>
-      <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.72)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 }}>
-        <View style={{ backgroundColor: SHEET_BG, borderRadius: 16, padding: 28, width: '100%', borderWidth: 1.5, borderColor: colors.gold + '60' }}>
+      <View style={{ flex: 1, backgroundColor: colors.overlay, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 }}>
+        <View style={{ backgroundColor: colors.surface, borderRadius: 16, padding: 28, width: '100%', maxWidth: 440 }}>
           <Ionicons name="ban-outline" size={32} color={colors.error} style={{ alignSelf: 'center', marginBottom: 10 }} />
-          <Text style={{ fontFamily: Fonts.heading, fontSize: 18, color: colors.gold, marginBottom: 10, textAlign: 'center' }}>
+          <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 18, color: colors.textPrimary, marginBottom: 10, textAlign: 'center' }}>
             {t('moderation.block_title', { name: target?.name ?? '' })}
           </Text>
-          <Text style={{ fontFamily: Fonts.body, fontSize: 14, color: colors.textSecondary, lineHeight: 22, textAlign: 'center', marginBottom: 20 }}>
+          <Text style={{ fontFamily: Fonts.body, fontSize: 15, color: colors.textSecondary, lineHeight: 24, textAlign: 'center', marginBottom: 20 }}>
             {t('moderation.block_body')}
           </Text>
           {!!error && (
-            <Text style={{ fontFamily: Fonts.body, fontSize: 13, color: colors.error, textAlign: 'center', marginBottom: 12 }}>{error}</Text>
+            <Text style={{ fontFamily: Fonts.body, fontSize: 14, color: colors.error, textAlign: 'center', marginBottom: 12 }}>{error}</Text>
           )}
           <TouchableOpacity
             onPress={confirm}
             disabled={working}
             activeOpacity={0.75}
-            style={{ backgroundColor: colors.error, borderRadius: 8, paddingVertical: 13, alignItems: 'center', marginBottom: 10, opacity: working ? 0.6 : 1 }}
+            style={{ backgroundColor: colors.error, borderRadius: 14, paddingVertical: 13, alignItems: 'center', marginBottom: 10, opacity: working ? 0.6 : 1 }}
           >
             {working ? (
               <ActivityIndicator color="#fff" />
             ) : (
-              <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 15, color: '#fff' }}>{t('moderation.block_confirm')}</Text>
+              <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 16, color: '#fff' }}>{t('moderation.block_confirm')}</Text>
             )}
           </TouchableOpacity>
           <TouchableOpacity
             onPress={close}
             disabled={working}
             activeOpacity={0.7}
-            style={{ borderRadius: 8, paddingVertical: 13, alignItems: 'center', borderWidth: 1, borderColor: colors.border }}
+            style={{ borderRadius: 14, paddingVertical: 13, alignItems: 'center', borderWidth: 1, borderColor: colors.border }}
           >
-            <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 15, color: colors.textSecondary }}>{t('common.cancel')}</Text>
+            <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 16, color: colors.textSecondary }}>{t('common.cancel')}</Text>
           </TouchableOpacity>
         </View>
       </View>

@@ -1,14 +1,15 @@
-﻿import { Image, Pressable, Text, TouchableOpacity, View } from 'react-native';
+import { Image, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Fonts } from '../../constants/fonts';
+import { GUTTER } from '../../constants/layout';
 import { useColors } from '../../contexts/ThemeContext';
 import { useLanguage } from '../../contexts/LanguageContext';
+import IconButton from '../ui/IconButton';
 import { getTrackIcon } from '../../lib/education';
 import type { EduTrack } from '../../lib/education';
 
 interface TrackCardProps {
   track: EduTrack;
-  index: number;
   onPress: () => void;
   onEdit?: () => void;
   isDraft?: boolean;
@@ -27,145 +28,59 @@ export default function TrackCard({ track, onPress, onEdit, isDraft }: TrackCard
     <TouchableOpacity
       onPress={onPress}
       activeOpacity={0.75}
+      accessibilityRole="button"
       style={{
-        marginHorizontal: 20,
-        marginBottom: 16,
-        borderRadius: 12,
-        borderWidth: 0.5,
-        borderColor: colors.border,
+        marginHorizontal: GUTTER,
+        marginBottom: 12,
+        borderRadius: 16,
         backgroundColor: colors.surface,
-        overflow: 'hidden',
+        padding: 14,
       }}
     >
-      {/* Thumbnail band */}
-      {track.thumbnail_url ? (
-        <View style={{ width: '100%', height: 120 }}>
-          <Image
-            source={{ uri: track.thumbnail_url }}
-            style={{ width: '100%', height: 120 }}
-            resizeMode="cover"
-          />
-          {/* Subtle scrim at bottom so content below reads cleanly */}
+      <View style={{ flexDirection: 'row', gap: 14 }}>
+        {track.thumbnail_url ? (
+          <Image source={{ uri: track.thumbnail_url }} style={{ width: 76, height: 76, borderRadius: 12 }} resizeMode="cover" />
+        ) : (
           <View
-            style={{
-              position: 'absolute',
-              bottom: 0,
-              left: 0,
-              right: 0,
-              height: 40,
-              backgroundColor: 'rgba(0,0,0,0.35)',
-            }}
-            pointerEvents="none"
-          />
-        </View>
-      ) : (
-        <View
-          style={{
-            width: '100%',
-            height: 120,
-            backgroundColor: colors.borderSubtle,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Ionicons name={icon as any} size={36} color={colors.gold} />
-        </View>
-      )}
-
-      {/* Card body */}
-      <View style={{ padding: 16 }}>
-        {/* Admin controls row */}
-        {(isDraft || !!onEdit || progress > 0) && (
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              {isDraft && (
-                <View style={{ borderWidth: 1, borderColor: colors.gold, borderRadius: 99, paddingHorizontal: 8, paddingVertical: 3 }}>
-                  <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 10, color: colors.gold, letterSpacing: 0.5 }}>
-                    {t('education.admin_draft_badge')}
-                  </Text>
-                </View>
-              )}
-            </View>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              {progress > 0 && (
-                <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 13, color: '#5fa564' }}>
-                  {progress}%
-                </Text>
-              )}
-              {!!onEdit && (
-                <Pressable onPress={onEdit} hitSlop={8} style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}>
-                  <Ionicons name="pencil-outline" size={16} color={colors.textMuted} />
-                </Pressable>
-              )}
-            </View>
+            style={{ width: 76, height: 76, borderRadius: 12, backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}
+          >
+            <Ionicons name={icon as any} size={30} color={colors.gold} />
           </View>
         )}
+        <View style={{ flex: 1, justifyContent: 'center', gap: 3 }}>
+          <Text numberOfLines={2} style={{ fontFamily: Fonts.bodySemiBold, fontSize: 17, lineHeight: 23, color: colors.textPrimary }}>
+            {track.title}
+          </Text>
+          {track.tagline ? (
+            <Text numberOfLines={2} style={{ fontFamily: Fonts.body, fontSize: 14, lineHeight: 20, color: colors.textMuted }}>
+              {track.tagline}
+            </Text>
+          ) : null}
+          {isDraft ? (
+            <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 13, color: colors.warning }}>
+              {t('education.admin_draft_badge')}
+            </Text>
+          ) : null}
+        </View>
+        {onEdit ? (
+          <View style={{ marginTop: -8, marginRight: -10 }}>
+            <IconButton icon="pencil-outline" size={18} color={colors.textMuted} label={t('education.admin_edit_track')} onPress={onEdit} />
+          </View>
+        ) : null}
+      </View>
 
-        {/* Title */}
-        <Text
-          style={{
-            fontFamily: Fonts.heading,
-            fontSize: 17,
-            color: colors.textPrimary,
-            marginBottom: 4,
-          }}
-          numberOfLines={2}
-        >
-          {track.title}
+      <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.whiteOverlay10, marginTop: 14, overflow: 'hidden' }}>
+        {progress > 0 ? <View style={{ height: 6, width: barWidth, borderRadius: 3, backgroundColor: colors.gold }} /> : null}
+      </View>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 }}>
+        <Text style={{ fontFamily: Fonts.body, fontSize: 14, color: colors.textMuted }}>
+          {progress > 0
+            ? t('education.track_modules_done', { done, total: totalModules })
+            : t('education.track_modules_label', { count: totalModules })}
         </Text>
-
-        {/* Tagline */}
-        {!!track.tagline && (
-          <Text
-            style={{
-              fontFamily: Fonts.body,
-              fontSize: 12,
-              color: colors.textTertiary,
-              marginBottom: 12,
-            }}
-            numberOfLines={1}
-          >
-            {track.tagline}
-          </Text>
-        )}
-
-        {/* Progress bar */}
-        <View
-          style={{
-            height: 5,
-            borderRadius: 3,
-            backgroundColor: colors.whiteOverlay10,
-            marginBottom: 10,
-            overflow: 'hidden',
-          }}
-        >
-          {progress > 0 && (
-            <View
-              style={{
-                height: '100%',
-                width: barWidth,
-                borderRadius: 3,
-                backgroundColor: colors.gold,
-              }}
-            />
-          )}
-        </View>
-
-        {/* Footer row: total modules (left) + done count (right) */}
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Text style={{ fontFamily: Fonts.body, fontSize: 12, color: colors.textTertiary }}>
-            {t('education.track_modules_label', { count: totalModules })}
-          </Text>
-          {progress > 0 ? (
-            <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 12, color: colors.gold }}>
-              {t('education.track_modules_done', { done, total: totalModules })}
-            </Text>
-          ) : (
-            <Text style={{ fontFamily: Fonts.body, fontSize: 12, color: colors.textFaint }}>
-              {t('education.track_not_started')}
-            </Text>
-          )}
-        </View>
+        <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 14, color: progress > 0 ? colors.gold : colors.textMuted }}>
+          {progress > 0 ? `${progress}%` : t('education.track_not_started')}
+        </Text>
       </View>
     </TouchableOpacity>
   );

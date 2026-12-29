@@ -1,24 +1,16 @@
-﻿import { useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  Image,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useRef, useState } from 'react';
+import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase';
 import { getInitials } from '../lib/avatar';
 import { pickAndUploadImage } from '../lib/upload';
+import ScreenHeader from '../components/ui/ScreenHeader';
+import BottomBar from '../components/ui/BottomBar';
+import Button from '../components/ui/Button';
 import { Fonts } from '../constants/fonts';
+import { pageWidth } from '../constants/layout';
 import { useColors } from '../contexts/ThemeContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import SearchableSelect from '../components/SearchableSelect';
@@ -26,7 +18,6 @@ import { US_STATES, STATE_MAP } from '../constants/us-locations';
 
 
 export default function EditProfileScreen() {
-  const insets = useSafeAreaInsets();
   const router = useRouter();
   const { user, profile, refreshProfile } = useAuth();
   const colors = useColors();
@@ -133,24 +124,24 @@ export default function EditProfileScreen() {
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 8,
+    borderRadius: 14,
     paddingHorizontal: 16,
     paddingVertical: 12,
     color: colors.textPrimary,
     fontFamily: Fonts.body,
-    fontSize: 14,
+    fontSize: 15,
   } as const;
 
   const labelStyle = {
     fontFamily: Fonts.bodySemiBold,
-    fontSize: 13,
+    fontSize: 14,
     color: colors.textMuted,
     marginBottom: 8,
   } as const;
 
   const errorStyle = {
     fontFamily: Fonts.body,
-    fontSize: 12,
+    fontSize: 13,
     color: colors.error,
     marginTop: 4,
   } as const;
@@ -158,16 +149,7 @@ export default function EditProfileScreen() {
   // ── Render ───────────────────────────────────────────────────────────────────
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      {/* Top bar */}
-      <View style={{ paddingTop: insets.top, paddingHorizontal: 20, paddingBottom: 8 }}>
-        <Pressable
-          onPress={() => router.back()}
-          hitSlop={8}
-          style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1, alignSelf: 'flex-start' })}
-        >
-          <Ionicons name="chevron-back" size={26} color={colors.textPrimary} />
-        </Pressable>
-      </View>
+      <ScreenHeader title={t('edit_profile.title')} />
 
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -175,33 +157,19 @@ export default function EditProfileScreen() {
       >
         <ScrollView
           style={{ flex: 1 }}
-          contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}
+          contentContainerStyle={{ ...pageWidth, paddingHorizontal: 16, paddingBottom: 40 }}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          {/* Page title */}
-          <Text
-            style={{
-              fontFamily: Fonts.heading,
-              fontSize: 24,
-              color: colors.gold,
-              marginTop: 8,
-              marginBottom: 20,
-            }}
-          >
-            {t('edit_profile.title')}
-          </Text>
-
           {/* ── Cover banner + Avatar ──────────────────────────────────────── */}
           {/*
-            Negative horizontal margin escapes the ScrollView's px-5 padding.
             Avatar is in NORMAL DOCUMENT FLOW (not absolute) so its hit area
             is correctly computed by React Native. marginTop: -44 produces the
             visual overlap (44px of the 88px circle sits over the banner).
           */}
-          <View style={{ marginHorizontal: -20, marginBottom: 24 }}>
+          <View style={{ marginBottom: 24 }}>
             {/* Cover banner — full Pressable, disabled while uploading */}
-            <Pressable
+            <TouchableOpacity
               disabled={uploadingCover}
               onPress={async () => {
                 if (!user) return;
@@ -215,16 +183,14 @@ export default function EditProfileScreen() {
                 }
                 // cancelled: do nothing
               }}
-              style={({ pressed }) => ({
+              activeOpacity={0.85} style={{
                 height: 140,
                 backgroundColor: colors.surface,
                 alignItems: 'center',
                 justifyContent: 'center',
-                borderBottomWidth: 1,
-                borderBottomColor: colors.borderSubtle,
+                borderRadius: 16,
                 overflow: 'hidden',
-                opacity: pressed ? 0.85 : 1,
-              })}
+              }}
             >
               {/* Cover image: picked → existing → placeholder */}
               {pickedCoverUrl || profile?.cover_url ? (
@@ -272,7 +238,7 @@ export default function EditProfileScreen() {
                   <Ionicons name="pencil" size={12} color={colors.gold} />
                 </View>
               )}
-            </Pressable>
+            </TouchableOpacity>
 
             {/*
               Avatar — normal-flow Pressable with marginTop: -44 for visual overlap.
@@ -280,7 +246,7 @@ export default function EditProfileScreen() {
               React Native computes the hit rect correctly from the flow position;
               no overflow-clipping issue.
             */}
-            <Pressable
+            <TouchableOpacity
               disabled={uploadingAvatar}
               onPress={async () => {
                 if (!user) return;
@@ -294,14 +260,13 @@ export default function EditProfileScreen() {
                 }
                 // cancelled: do nothing
               }}
-              style={({ pressed }) => ({
+              activeOpacity={0.85} style={{
                 marginTop: -44,
-                marginLeft: 20,
+                marginLeft: 12,
                 alignSelf: 'flex-start',
                 width: 88,
                 height: 88,
-                opacity: pressed && !uploadingAvatar ? 0.85 : 1,
-              })}
+              }}
             >
               {/* Circle: picked → existing → initials */}
               <View
@@ -354,17 +319,17 @@ export default function EditProfileScreen() {
                     width: 28,
                     height: 28,
                     borderRadius: 14,
-                    backgroundColor: '#c9a84c',
+                    backgroundColor: colors.gold,
                     borderWidth: 2,
-                    borderColor: '#0a0900',
+                    borderColor: colors.background,
                     alignItems: 'center',
                     justifyContent: 'center',
                   }}
                 >
-                  <Ionicons name="camera" size={13} color="#0a0900" />
+                  <Ionicons name="camera" size={13} color={colors.background} />
                 </View>
               )}
-            </Pressable>
+            </TouchableOpacity>
           </View>
 
           {/* Full Name */}
@@ -432,7 +397,7 @@ export default function EditProfileScreen() {
             <Text
               style={{
                 fontFamily: Fonts.body,
-                fontSize: 12,
+                fontSize: 13,
                 color: bio.length > 280 ? colors.error : colors.textMuted,
                 marginTop: 4,
                 textAlign: 'right',
@@ -447,7 +412,7 @@ export default function EditProfileScreen() {
             <Text
               style={{
                 fontFamily: Fonts.body,
-                fontSize: 13,
+                fontSize: 14,
                 color: colors.error,
                 marginTop: 8,
                 textAlign: 'center',
@@ -457,29 +422,10 @@ export default function EditProfileScreen() {
             </Text>
           ) : null}
 
-          {/* Save button */}
-          <Pressable
-            onPress={handleSave}
-            disabled={!canSave}
-            style={{
-              backgroundColor: colors.gold,
-              borderRadius: 8,
-              paddingVertical: 14,
-              alignItems: 'center',
-              marginTop: 24,
-              marginBottom: 8,
-              opacity: canSave ? 1 : 0.45,
-            }}
-          >
-            {submitting ? (
-              <ActivityIndicator color={colors.background} size="small" />
-            ) : (
-              <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 15, color: colors.background }}>
-                {t('edit_profile.save')}
-              </Text>
-            )}
-          </Pressable>
         </ScrollView>
+        <BottomBar>
+          <Button label={t('edit_profile.save')} onPress={handleSave} disabled={!canSave} busy={submitting} />
+        </BottomBar>
       </KeyboardAvoidingView>
     </View>
   );

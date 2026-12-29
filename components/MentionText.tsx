@@ -39,6 +39,11 @@ function parseSegments(text: string): Segment[] {
   return segments;
 }
 
+/** Mentions as plain "@Name" text, for previews that are one big touch target. */
+export function plainMentions(text: string): string {
+  return text.replace(/@\[([^\]]+)\]\([^)]+\)/g, '@$1');
+}
+
 export default function MentionText({ text, style, numberOfLines }: Props) {
   const router = useRouter();
   const colors = useColors();

@@ -1,4 +1,4 @@
-﻿import {
+import {
   View,
   Text,
   TextInput,
@@ -13,6 +13,8 @@
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import IconButton from '../../components/ui/IconButton';
+import { HEADER_HEIGHT } from '../../constants/layout';
 import { useColors } from '../../contexts/ThemeContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { supabase } from '../../lib/supabase';
@@ -85,11 +87,8 @@ export default function SignUpScreen() {
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
-        {/* Header */}
         <View style={styles.header}>
-          <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
-            <Text style={styles.backArrow}>←</Text>
-          </TouchableOpacity>
+          <IconButton icon="chevron-back" label={t('common.back')} onPress={() => router.back()} filled />
         </View>
 
         <ScrollView
@@ -241,15 +240,14 @@ function createStyles(colors: ReturnType<typeof useColors>) {
     flex: 1,
   },
   header: {
-    paddingHorizontal: 24,
-    paddingTop: 12,
-    paddingBottom: 8,
-  },
-  backArrow: {
-    fontSize: 24,
-    color: colors.textPrimary,
+    height: HEADER_HEIGHT,
+    justifyContent: 'center',
+    paddingHorizontal: 10,
   },
   scrollContent: {
+    width: '100%',
+    maxWidth: 480,
+    alignSelf: 'center',
     paddingHorizontal: 24,
     paddingBottom: 48,
   },
@@ -261,7 +259,7 @@ function createStyles(colors: ReturnType<typeof useColors>) {
   },
   subtitle: {
     fontFamily: 'Inter_400Regular',
-    fontSize: 14,
+    fontSize: 15,
     color: colors.textSecondary,
     marginTop: 4,
     marginBottom: 32,
@@ -271,19 +269,19 @@ function createStyles(colors: ReturnType<typeof useColors>) {
   },
   label: {
     fontFamily: 'Inter_600SemiBold',
-    fontSize: 13,
+    fontSize: 14,
     color: colors.textMuted,
     marginBottom: 6,
   },
   input: {
     backgroundColor: colors.surface,
     borderWidth: 1,
-    borderRadius: 8,
+    borderRadius: 14,
     paddingHorizontal: 16,
     paddingVertical: 16,
     color: colors.textPrimary,
     fontFamily: 'Inter_400Regular',
-    fontSize: 15,
+    fontSize: 16,
     marginBottom: 20,
   },
   termsRow: {
@@ -304,8 +302,8 @@ function createStyles(colors: ReturnType<typeof useColors>) {
   termsText: {
     flex: 1,
     fontFamily: 'Inter_400Regular',
-    fontSize: 13,
-    lineHeight: 20,
+    fontSize: 14,
+    lineHeight: 22,
     color: colors.textMuted,
   },
   termsLink: {
@@ -315,13 +313,13 @@ function createStyles(colors: ReturnType<typeof useColors>) {
   },
   errorText: {
     fontFamily: 'Inter_400Regular',
-    fontSize: 14,
+    fontSize: 15,
     color: colors.error,
     marginBottom: 12,
   },
   submitButton: {
     backgroundColor: colors.gold,
-    borderRadius: 8,
+    borderRadius: 14,
     paddingVertical: 16,
     alignItems: 'center',
     marginTop: 6,
@@ -341,7 +339,7 @@ function createStyles(colors: ReturnType<typeof useColors>) {
   },
   footerText: {
     fontFamily: 'Inter_400Regular',
-    fontSize: 14,
+    fontSize: 15,
     color: colors.textMuted,
   },
   footerLinkText: {

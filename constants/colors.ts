@@ -7,31 +7,33 @@
 //           Colors (static export) still points to darkColors for backwards-compat:
 //           screens not yet migrated to useColors() keep working unchanged.
 //           Migrated screens call useColors() from ThemeContext to get the active set.
+// Layout redesign: text tokens are solid colours that meet a 4.5:1 contrast on both
+//           surfaces, borders are neutral, and gold is reserved for actions and active state.
 // ─────────────────────────────────────────────────────────────────────────────
 
 // ─── DARK set (Batch 91 values, unchanged) ────────────────────────────────────
 export const darkColors = {
 
   // ── Surfaces ─────────────────────────────────────────────────────────────────
-  background:     '#0A0A0A',  // Legacy Black – deepest black, main screen bg              (99×)
-  surface:        '#1E1E1E',  // Deep Charcoal – cards, sheets, modals                     (54×)
-  surfaceAlt:     '#141414',  // Deep Charcoal darker – alternate card bg                   (9×)
-  surfacePanel:   '#1C180A',  // Deep Charcoal + warm tint – quiz option resting bg, video placeholder
-  surfaceDeep:    '#171206',  // Deep Charcoal + deeper warm – quiz explanation box bg
+  background:     '#0D0D0C',  // main screen bg
+  surface:        '#1B1A18',  // cards, sheets, inputs
+  surfaceAlt:     '#262522',  // raised: icon buttons, chips, selected rows
+  surfacePanel:   '#1B1A18',  // quiz options, simulator cards
+  surfaceDeep:    '#262522',  // quiz explanation box
   errorSurface:   '#1C0000',  // Deep Charcoal + red tint – destructive action button bg (admin)
 
   // ── Brand gold ───────────────────────────────────────────────────────────────
   gold:           '#C8A96B',  // Legacy Gold – icons, CTAs, highlights                    (157×)
-  goldStrong:     'rgba(182,139,58,0.85)',  // Rich Gold – key term text in moduleId admin
-  goldMid:        'rgba(182,139,58,0.7)',   // Rich Gold – secondary CTA text, result.tsx
+  goldStrong:     '#C8A96B',
+  goldMid:        '#C8A96B',
 
   // ── Text ─────────────────────────────────────────────────────────────────────
-  textPrimary:    '#F5F1E8',                    // Soft Ivory – headings, main labels       (114×)
-  textSecondary:  'rgba(230,211,163,0.6)',       // Warm Champagne – secondary labels, nav icons (10×)
-  textMuted:      'rgba(230,211,163,0.55)',      // Warm Champagne – muted body text          (64×)
-  textTertiary:   'rgba(230,211,163,0.4)',       // Warm Champagne – tertiary / placeholder   (28×)
-  textFaint:      'rgba(230,211,163,0.3)',       // Warm Champagne – disabled, timestamps     (26×)
-  textPlaceholder: 'rgba(230,211,163,0.22)',     // Warm Champagne – admin form input placeholder
+  textPrimary:    '#F7F4EC',  // headings, main labels, post text
+  textSecondary:  '#CFC9BC',  // body copy, icons (11:1 on background)
+  textMuted:      '#B3AC9E',  // supporting text (8:1)
+  textTertiary:   '#9C9588',  // meta text (6:1)
+  textFaint:      '#8C867A',  // timestamps, disabled (5:1)
+  textPlaceholder: '#8C867A',  // input placeholder
 
   // ── White fills (ultra-low opacity) ──────────────────────────────────────────
   whiteOverlay20: 'rgba(255,255,255,0.2)',   // grab handle bg – CommentsSheet
@@ -40,16 +42,16 @@ export const darkColors = {
   playIconColor:  'rgba(255,255,255,0.9)',   // play button icon – YouTubePreview.tsx
 
   // ── Gold borders ─────────────────────────────────────────────────────────────
-  borderSubtle:   'rgba(200,169,107,0.12)',  // Legacy Gold – faint dividers, ghost borders (19×)
-  border:         'rgba(200,169,107,0.22)',  // Legacy Gold – main border, cards/inputs     (62×)
-  borderStrong:   'rgba(182,139,58,0.4)',    // Rich Gold – focus/active border             (22×)
+  borderSubtle:   'rgba(255,248,230,0.08)',  // hairlines between rows
+  border:         'rgba(255,248,230,0.13)',  // cards, inputs
+  borderStrong:   'rgba(200,169,107,0.55)',  // focus / selected
 
   // ── Scrim / overlay ──────────────────────────────────────────────────────────
   overlay:        'rgba(0,0,0,0.55)',        // dark scrim over images/content              (13×)
   bgDisabled:     'rgba(10,9,0,0.5)',        // disabled CTA text/icon – edit-post.tsx
 
   // ── State ────────────────────────────────────────────────────────────────────
-  error:          '#ef4444',
+  error:          '#F2685F',
   success:        '#10b981',
   warning:        '#f59e0b',
   successBg:      'rgba(16,185,129,0.15)',
@@ -66,7 +68,7 @@ export const darkColors = {
 //   opacity. Same visual role, different direction. Named keys preserved for compat.
 // • overlay scrim: kept dark (rgba(0,0,0,0.55)) — modal scrims are dark in both modes.
 // • playIconColor: kept white — it renders over colorful video thumbnails, not app bg.
-// • gold: switched to Rich Gold #B68B3A — Legacy Gold #C8A96B lacks contrast on ivory.
+// • gold: darker than the dark-mode gold so it stays readable on ivory.
 // • successBg/warningBg/errorBg: opacity 0.12 (vs 0.15 dark) — semaphore bg chips
 //   need slightly lower saturation to avoid over-punching on bright surfaces.
 // • successBorder/errorBorder: base changed to Rich Gold (182,139,58), same opacities.
@@ -74,25 +76,25 @@ export const darkColors = {
 export const lightColors = {
 
   // ── Surfaces ─────────────────────────────────────────────────────────────────
-  background:     '#F5F1E8',  // Soft Ivory – main screen bg (light equivalent of Legacy Black)
-  surface:        '#FFFFFF',  // Pure white – cards, sheets, modals
-  surfaceAlt:     '#F0EDE6',  // Warm off-white – alternate card bg (between bg and white)
-  surfacePanel:   '#FFF8E8',  // Warm light beige – quiz option resting bg (preserving warm tint)
-  surfaceDeep:    '#FFF3D6',  // Warmer beige – quiz explanation box bg (deeper warm)
+  background:     '#FAF7F0',  // main screen bg
+  surface:        '#FFFFFF',  // cards, sheets, inputs
+  surfaceAlt:     '#EFEADF',  // raised: icon buttons, chips, selected rows
+  surfacePanel:   '#FFFFFF',  // quiz options, simulator cards
+  surfaceDeep:    '#F6EFDF',  // quiz explanation box
   errorSurface:   '#FFF0F0',  // Very light pink – destructive action button bg
 
   // ── Brand gold ───────────────────────────────────────────────────────────────
-  gold:           '#B68B3A',  // Rich Gold – CRITICAL: darker than Legacy Gold for contrast on ivory
-  goldStrong:     'rgba(182,139,58,0.85)',  // Rich Gold – same base as dark (already Rich)
-  goldMid:        'rgba(182,139,58,0.7)',   // Rich Gold – same as dark
+  gold:           '#85601B',  // darker gold: readable as text and under ivory labels (5:1)
+  goldStrong:     '#85601B',
+  goldMid:        '#85601B',
 
   // ── Text ─────────────────────────────────────────────────────────────────────
-  textPrimary:    '#1E1E1E',                    // Deep Charcoal – headings, main labels
-  textSecondary:  'rgba(30,30,30,0.6)',          // Deep Charcoal – same opacity as dark
-  textMuted:      'rgba(30,30,30,0.55)',         // Deep Charcoal – same opacity as dark
-  textTertiary:   'rgba(30,30,30,0.4)',          // Deep Charcoal – same opacity as dark
-  textFaint:      'rgba(30,30,30,0.3)',          // Deep Charcoal – same opacity as dark
-  textPlaceholder: 'rgba(30,30,30,0.22)',        // Deep Charcoal – same opacity as dark
+  textPrimary:    '#1E1D1A',  // headings, main labels, post text
+  textSecondary:  '#45423B',  // body copy, icons
+  textMuted:      '#5C584E',  // supporting text
+  textTertiary:   '#6B665B',  // meta text
+  textFaint:      '#746F63',  // timestamps, disabled
+  textPlaceholder: '#7A7568',  // input placeholder
 
   // ── Dark overlays (flipped from white overlays in dark mode) ─────────────────
   // On a light bg, a "subtle layer" is a dark (black) overlay at the same opacity.
@@ -103,18 +105,18 @@ export const lightColors = {
   playIconColor:  'rgba(255,255,255,0.9)',   // kept white – over video thumbnails (not app bg)
 
   // ── Gold borders ─────────────────────────────────────────────────────────────
-  borderSubtle:   'rgba(182,139,58,0.12)',  // Rich Gold on light – same opacity as dark
-  border:         'rgba(182,139,58,0.22)',  // Rich Gold on light – same opacity as dark
-  borderStrong:   'rgba(182,139,58,0.4)',   // Rich Gold – same as dark
+  borderSubtle:   'rgba(40,32,12,0.09)',  // hairlines between rows
+  border:         'rgba(40,32,12,0.16)',  // cards, inputs
+  borderStrong:   'rgba(133,96,27,0.55)',  // focus / selected
 
   // ── Scrim / overlay ──────────────────────────────────────────────────────────
   overlay:        'rgba(0,0,0,0.55)',       // dark scrim – works in both modes (kept same)
   bgDisabled:     'rgba(245,241,232,0.5)', // ivory-hue disabled – light-mode equivalent of dark's bg-hue
 
   // ── State ────────────────────────────────────────────────────────────────────
-  error:          '#ef4444',  // universal semaphore – unchanged
-  success:        '#10b981',  // universal semaphore – unchanged
-  warning:        '#f59e0b',  // universal semaphore – unchanged
+  error:          '#C4302B',
+  success:        '#0B7A55',
+  warning:        '#96600A',
   successBg:      'rgba(16,185,129,0.12)',  // 0.12 vs 0.15: lighter on bright surfaces
   warningBg:      'rgba(245,158,11,0.12)',  // 0.12 vs 0.15: lighter on bright surfaces
   errorBg:        'rgba(239,68,68,0.12)',   // 0.12 vs 0.15: lighter on bright surfaces

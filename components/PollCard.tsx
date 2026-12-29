@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Image, Pressable, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
 import { supabase } from '../lib/supabase';
-import { getInitials } from '../lib/avatar';
 import { formatRelativeTime } from '../lib/time';
 import { Poll, PollOption, PollWithMeta, PostWithAuthor } from '../types/database';
 import { Fonts } from '../constants/fonts';
+import { GUTTER } from '../constants/layout';
 import { useColors } from '../contexts/ThemeContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import ActionSheet from './ActionSheet';
+import PostHeader from './PostHeader';
 import { useModeration } from './ModerationModals';
 
 interface PollCardProps {
@@ -41,7 +41,6 @@ export default function PollCard({
   onVoteChange,
   onDeleted,
 }: PollCardProps) {
-  const router = useRouter();
   const { t, locale } = useLanguage();
   const colors = useColors();
   const [localMeta, setLocalMeta] = useState<PollWithMeta>(pollMeta);
@@ -57,12 +56,8 @@ export default function PollCard({
   }, [pollMeta]);
 
   const author = post.author;
-  const initials = getInitials(author?.full_name, author?.username);
   const displayName =
     author?.full_name ?? (author?.username ? `@${author.username}` : 'Legacy Member');
-  const subLine = author?.username
-    ? `@${author.username} · ${formatRelativeTime(post.created_at, locale)}`
-    : formatRelativeTime(post.created_at, locale);
 
   const { poll, options, userVotedOptionIds, total_votes } = localMeta;
   const isClosed = poll.closes_at !== null && new Date(poll.closes_at) < new Date();
@@ -157,124 +152,31 @@ export default function PollCard({
     }
   };
 
-  // ─── Shared avatar + name block ───────────────────────────────────────────
-  const avatarBlock = (
-    <View
-      style={{
-        width: 40,
-        height: 40,
-        borderRadius: 20,
-        backgroundColor: colors.surface,
-        borderWidth: 1,
-        borderColor: colors.border,
-        alignItems: 'center',
-        justifyContent: 'center',
-        overflow: 'hidden',
-        flexShrink: 0,
-      }}
-    >
-      {author?.avatar_url ? (
-        <Image source={{ uri: author.avatar_url }} style={{ width: 40, height: 40 }} />
-      ) : (
-        <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 14, color: colors.textPrimary }}>
-          {initials}
-        </Text>
-      )}
-    </View>
-  );
-
-  const nameBlock = (
-    <View style={{ flex: 1, marginLeft: 12 }}>
-      <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 14, color: colors.textPrimary }}>
-        {displayName}
-      </Text>
-      <Text
-        style={{
-          fontFamily: Fonts.body,
-          fontSize: 12,
-          color: colors.textMuted,
-          marginTop: 1,
-        }}
-      >
-        {subLine}
-      </Text>
-    </View>
-  );
-
   return (
     <View
       style={{
-        backgroundColor: colors.surface,
-        borderWidth: 1,
-        borderColor: colors.border,
-        borderRadius: 12,
-        padding: 16,
-        marginHorizontal: 20,
-        marginBottom: 12,
+        paddingHorizontal: GUTTER,
+        paddingTop: 14,
+        paddingBottom: 16,
+        borderBottomWidth: 1,
+        borderBottomColor: colors.borderSubtle,
       }}
     >
-      {/* ── Header: same structure as PostCard ── */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', width: '100%' }}>
-        {author?.id ? (
-          <Pressable
-            onPress={() => router.push(`/profile?id=${author.id}` as any)}
-            style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}
-          >
-            {({ pressed }) => (
-              <View
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  flex: 1,
-                  opacity: pressed ? 0.7 : 1,
-                }}
-              >
-                {avatarBlock}
-                {nameBlock}
-              </View>
-            )}
-          </Pressable>
-        ) : (
-          <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
-            {avatarBlock}
-            {nameBlock}
-          </View>
-        )}
-
-        {/* Poll badge */}
-        <View
-          style={{
-            backgroundColor: colors.borderSubtle,
-            borderWidth: 1,
-            borderColor: colors.borderStrong,
-            borderRadius: 100,
-            paddingHorizontal: 8,
-            paddingVertical: 3,
-            marginLeft: 8,
-          }}
-        >
-          <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 10, color: colors.gold }}>
-            {t('community.poll_badge')}
-          </Text>
-        </View>
-
-        {/* Kebab — delete own poll, or report / block another member's */}
-        <Pressable onPress={() => setOptionsVisible(true)} hitSlop={8} style={{ paddingLeft: 8 }}>
-          {({ pressed }) => (
-            <View style={{ opacity: pressed ? 0.6 : 1 }}>
-              <Ionicons name="ellipsis-horizontal" size={20} color={colors.textMuted} />
-            </View>
-          )}
-        </Pressable>
-      </View>
+      <PostHeader
+        author={author}
+        name={displayName}
+        time={`${t('community.poll_badge')} · ${formatRelativeTime(post.created_at, locale)}`}
+        topic={post.topic}
+        onOptions={() => setOptionsVisible(true)}
+      />
 
       {/* ── Poll question ── */}
       <Text
         style={{
           fontFamily: Fonts.bodySemiBold,
-          fontSize: 15,
+          fontSize: 17,
           color: colors.textPrimary,
-          lineHeight: 22,
+          lineHeight: 24,
           marginTop: 12,
           marginBottom: 10,
         }}
@@ -295,11 +197,10 @@ export default function PollCard({
                 flexDirection: 'row',
                 alignItems: 'center',
                 gap: 10,
-                backgroundColor: colors.whiteOverlay4,
-                borderWidth: 1,
-                borderColor: colors.border,
-                borderRadius: 8,
-                paddingHorizontal: 12,
+                backgroundColor: colors.surface,
+                borderRadius: 12,
+                minHeight: 48,
+                paddingHorizontal: 14,
                 paddingVertical: 10,
               }}
             >
@@ -314,7 +215,7 @@ export default function PollCard({
                   flexShrink: 0,
                 }}
               />
-              <Text style={{ fontFamily: Fonts.body, fontSize: 14, color: colors.textPrimary, flex: 1 }}>
+              <Text style={{ fontFamily: Fonts.body, fontSize: 15, color: colors.textPrimary, flex: 1 }}>
                 {option.label}
               </Text>
             </TouchableOpacity>
@@ -350,7 +251,7 @@ export default function PollCard({
                     <Text
                       style={{
                         fontFamily: Fonts.body,
-                        fontSize: 13,
+                        fontSize: 14,
                         color: colors.textPrimary,
                         flex: 1,
                       }}
@@ -361,7 +262,7 @@ export default function PollCard({
                   <Text
                     style={{
                       fontFamily: Fonts.bodySemiBold,
-                      fontSize: 12,
+                      fontSize: 13,
                       color: colors.textSecondary,
                       marginLeft: 8,
                     }}
@@ -412,7 +313,7 @@ export default function PollCard({
       <Text
         style={{
           fontFamily: Fonts.body,
-          fontSize: 12,
+          fontSize: 13,
           color: colors.textTertiary,
           marginTop: 12,
         }}

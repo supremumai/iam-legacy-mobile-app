@@ -10,6 +10,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useColors } from '../contexts/ThemeContext';
+import { useLanguage } from '../contexts/LanguageContext';
 import { Fonts } from '../constants/fonts';
 
 interface Props {
@@ -30,6 +31,7 @@ export default function SearchableSelect({
   onChange,
 }: Props) {
   const colors = useColors();
+  const { t } = useLanguage();
   const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -58,7 +60,7 @@ export default function SearchableSelect({
         <Text
           style={{
             fontFamily: Fonts.bodySemiBold,
-            fontSize: 13,
+            fontSize: 14,
             color: colors.textMuted,
             marginBottom: 8,
           }}
@@ -74,7 +76,7 @@ export default function SearchableSelect({
             backgroundColor: colors.surface,
             borderWidth: 1,
             borderColor: disabled ? colors.borderSubtle : colors.border,
-            borderRadius: 8,
+            borderRadius: 14,
             paddingHorizontal: 16,
             paddingVertical: 12,
             opacity: disabled ? 0.45 : 1,
@@ -84,7 +86,7 @@ export default function SearchableSelect({
             style={{
               flex: 1,
               fontFamily: Fonts.body,
-              fontSize: 14,
+              fontSize: 15,
               color: value ? colors.textPrimary : colors.textTertiary,
             }}
           >
@@ -104,13 +106,13 @@ export default function SearchableSelect({
         <View
           style={{
             flex: 1,
-            backgroundColor: 'rgba(0,0,0,0.55)',
+            backgroundColor: colors.overlay,
             justifyContent: 'flex-end',
           }}
         >
           <View
             style={{
-              backgroundColor: '#1c1a14',
+              backgroundColor: colors.surface,
               borderTopLeftRadius: 20,
               borderTopRightRadius: 20,
               borderTopWidth: 1,
@@ -124,13 +126,13 @@ export default function SearchableSelect({
               style={{
                 flexDirection: 'row',
                 alignItems: 'center',
-                paddingHorizontal: 20,
+                paddingHorizontal: 16,
                 paddingTop: 16,
                 paddingBottom: 12,
                 gap: 12,
               }}
             >
-              <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 16, color: colors.gold, flex: 1 }}>
+              <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 18, color: colors.textPrimary, flex: 1 }}>
                 {label}
               </Text>
               <TouchableOpacity onPress={() => setOpen(false)} hitSlop={10}>
@@ -145,10 +147,10 @@ export default function SearchableSelect({
                 marginBottom: 8,
                 flexDirection: 'row',
                 alignItems: 'center',
-                backgroundColor: colors.surface,
-                borderRadius: 8,
+                backgroundColor: colors.surfaceAlt,
+                borderRadius: 14,
                 borderWidth: 1,
-                borderColor: colors.gold,
+                borderColor: colors.border,
                 paddingHorizontal: 12,
               }}
             >
@@ -157,12 +159,12 @@ export default function SearchableSelect({
                 ref={inputRef}
                 value={query}
                 onChangeText={setQuery}
-                placeholder="Buscar..."
+                placeholder={t('common.search')}
                 placeholderTextColor={colors.textTertiary}
                 style={{
                   flex: 1,
                   fontFamily: Fonts.body,
-                  fontSize: 14,
+                  fontSize: 15,
                   color: colors.textPrimary,
                   paddingVertical: 10,
                 }}
@@ -184,7 +186,7 @@ export default function SearchableSelect({
                   onPress={() => handleSelect(item)}
                   activeOpacity={0.7}
                   style={{
-                    paddingHorizontal: 20,
+                    paddingHorizontal: 16,
                     paddingVertical: 13,
                     borderBottomWidth: 1,
                     borderBottomColor: colors.borderSubtle,
@@ -193,7 +195,7 @@ export default function SearchableSelect({
                     justifyContent: 'space-between',
                   }}
                 >
-                  <Text style={{ fontFamily: Fonts.body, fontSize: 15, color: colors.textPrimary }}>
+                  <Text style={{ fontFamily: Fonts.body, fontSize: 16, color: colors.textPrimary }}>
                     {item}
                   </Text>
                   {value === item && (
@@ -205,13 +207,13 @@ export default function SearchableSelect({
                 <Text
                   style={{
                     fontFamily: Fonts.body,
-                    fontSize: 14,
+                    fontSize: 15,
                     color: colors.textMuted,
                     textAlign: 'center',
                     paddingVertical: 24,
                   }}
                 >
-                  Sin resultados
+                  {t('common.no_results')}
                 </Text>
               }
             />

@@ -10,13 +10,14 @@ import {
   View,
 } from 'react-native';
 import * as Linking from 'expo-linking';
-import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useColors } from '../contexts/ThemeContext';
+import ScreenHeader from '../components/ui/ScreenHeader';
 import { Fonts } from '../constants/fonts';
+import { pageWidth } from '../constants/layout';
 import { parseRecoveryLink } from '../lib/recoveryLink';
 import { supabase } from '../lib/supabase';
 
@@ -96,12 +97,12 @@ export default function ResetPasswordScreen() {
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
-    borderRadius: 8,
+    borderRadius: 14,
     paddingHorizontal: 16,
     paddingVertical: 16,
     color: colors.textPrimary,
     fontFamily: Fonts.body,
-    fontSize: 15,
+    fontSize: 16,
     marginBottom: 20,
   };
 
@@ -110,7 +111,7 @@ export default function ResetPasswordScreen() {
       onPress={onPress}
       disabled={busy}
       activeOpacity={0.85}
-      style={{ backgroundColor: colors.gold, borderRadius: 8, paddingVertical: 16, alignItems: 'center', opacity: busy ? 0.6 : 1 }}
+      style={{ backgroundColor: colors.gold, borderRadius: 14, paddingVertical: 16, alignItems: 'center', opacity: busy ? 0.6 : 1 }}
     >
       {busy ? (
         <ActivityIndicator color={colors.background} />
@@ -121,7 +122,7 @@ export default function ResetPasswordScreen() {
   );
 
   const message = (text: string) => (
-    <Text style={{ fontFamily: Fonts.body, fontSize: 15, color: colors.textSecondary, lineHeight: 23, marginBottom: 24 }}>{text}</Text>
+    <Text style={{ fontFamily: Fonts.body, fontSize: 16, color: colors.textSecondary, lineHeight: 25, marginBottom: 24 }}>{text}</Text>
   );
 
   let body: React.ReactNode;
@@ -166,7 +167,7 @@ export default function ResetPasswordScreen() {
           onSubmitEditing={save}
         />
         {!!error && (
-          <Text style={{ fontFamily: Fonts.body, fontSize: 14, color: colors.error, marginBottom: 12 }}>{error}</Text>
+          <Text style={{ fontFamily: Fonts.body, fontSize: 15, color: colors.error, marginBottom: 12 }}>{error}</Text>
         )}
         {button(t('auth.reset_save'), save, saving)}
       </>
@@ -178,19 +179,12 @@ export default function ResetPasswordScreen() {
       style={{ flex: 1, backgroundColor: colors.background }}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
+      <ScreenHeader onBack={() => (router.canGoBack() ? router.back() : leave())} />
       <ScrollView
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 24, paddingBottom: insets.bottom + 40 }}
+        contentContainerStyle={{ ...pageWidth, maxWidth: 480, paddingHorizontal: 24, paddingBottom: insets.bottom + 40 }}
       >
-        <TouchableOpacity
-          onPress={() => (router.canGoBack() ? router.back() : leave())}
-          activeOpacity={0.7}
-          hitSlop={10}
-          style={{ alignSelf: 'flex-start' }}
-        >
-          <Ionicons name="chevron-back" size={26} color={colors.textPrimary} />
-        </TouchableOpacity>
-        <Text style={{ fontFamily: Fonts.heading, fontSize: 28, color: colors.gold, marginTop: 16, marginBottom: 24 }}>
+        <Text style={{ fontFamily: Fonts.heading, fontSize: 28, color: colors.gold, marginTop: 4, marginBottom: 24 }}>
           {t('auth.reset_title')}
         </Text>
         {body}

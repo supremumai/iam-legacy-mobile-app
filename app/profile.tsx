@@ -1,5 +1,5 @@
-﻿import { useCallback, useEffect, useState } from 'react';
-import { Alert, ScrollView, View, Text, Image, Pressable, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { Alert, ScrollView, View, Text, Image, ActivityIndicator } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -7,11 +7,16 @@ import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useBlocks } from '../contexts/BlocksContext';
 import { supabase } from '../lib/supabase';
-import { getInitials } from '../lib/avatar';
 import { fetchProfileWithTopics } from '../lib/profiles';
 import { ProfileWithTopics } from '../types/database';
 import { Fonts } from '../constants/fonts';
+import { GUTTER, pageWidth } from '../constants/layout';
 import { useColors } from '../contexts/ThemeContext';
+import Avatar from '../components/ui/Avatar';
+import Button from '../components/ui/Button';
+import IconButton from '../components/ui/IconButton';
+import { EmptyState } from '../components/ui/List';
+import ScreenHeader from '../components/ui/ScreenHeader';
 import LevelBadge from '../components/LevelBadge';
 import ActionSheet from '../components/ActionSheet';
 import { useModeration } from '../components/ModerationModals';
@@ -73,23 +78,17 @@ export default function ProfileScreen() {
   const [commentsCount, setCommentsCount] = useState<number>(0);
   const [loadingComments, setLoadingComments] = useState(true);
 
-  const [resourcesCount, setResourcesCount] = useState<number>(0);
-  const [loadingResources, setLoadingResources] = useState(true);
-
   const [hasConstructorBadge, setHasConstructorBadge] = useState(false);
 
   useEffect(() => {
     setPostsCount(0);
     setCommentsCount(0);
-    setResourcesCount(0);
     setLoadingPosts(true);
     setLoadingComments(true);
-    setLoadingResources(true);
 
     if (!targetUserId) {
       setLoadingPosts(false);
       setLoadingComments(false);
-      setLoadingResources(false);
       return;
     }
 
@@ -123,8 +122,6 @@ export default function ProfileScreen() {
       }
     })();
 
-    setResourcesCount(0);
-    setLoadingResources(false);
 
     // Constructor badge: check for any 3-star sim play
     if (targetUserId) {
@@ -134,286 +131,181 @@ export default function ProfileScreen() {
     }
   }, [targetUserId]);
 
-  // ── Loading ───────────────────────────────────────────────────────────────
   const isLoading = isOwnProfile ? authLoading : loadingViewed;
-  if (isLoading) {
-    return (
-      <View style={{ flex: 1, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center' }}>
-        <ActivityIndicator color={colors.gold} size="large" />
-      </View>
-    );
-  }
-
-  // ── Error / null ──────────────────────────────────────────────────────────
   const activeProfile: ProfileWithTopics | null = isOwnProfile ? ownProfile : viewedProfile;
   const hasError = isOwnProfile ? !ownProfile : viewedError || !viewedProfile;
-  const handleRetry = isOwnProfile ? refreshProfile : handleLoadViewed;
 
-  if (!activeProfile || hasError) {
+  if (isLoading || !activeProfile || hasError) {
     return (
-      <View style={{ flex: 1, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 }}>
-        <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 16, color: colors.textPrimary, marginBottom: 16, textAlign: 'center' }}>
-          {t('profile.could_not_load')}
-        </Text>
-        <Pressable
-          onPress={handleRetry}
-          style={{
-            backgroundColor: colors.gold,
-            borderRadius: 8,
-            paddingHorizontal: 24,
-            paddingVertical: 10,
-          }}
-        >
-          <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 14, color: colors.background }}>{t('events.retry')}</Text>
-        </Pressable>
+      <View style={{ flex: 1, backgroundColor: colors.background }}>
+        <ScreenHeader />
+        {isLoading ? (
+          <ActivityIndicator color={colors.gold} size="large" style={{ marginTop: 64 }} />
+        ) : (
+          <EmptyState
+            icon="person-outline"
+            title={t('profile.could_not_load')}
+            action={t('events.retry')}
+            onAction={isOwnProfile ? refreshProfile : handleLoadViewed}
+          />
+        )}
       </View>
     );
   }
 
-  const initials = getInitials(activeProfile.full_name);
-
-  // ── Name / role fallbacks differ by branch ────────────────────────────────
-  const displayName = isOwnProfile
-    ? (activeProfile.full_name ?? t('profile.complete_your_profile'))
-    : (activeProfile.full_name ?? t('profile.legacy_member_fallback'));
+  const displayName =
+    activeProfile.full_name ??
+    t(isOwnProfile ? 'profile.complete_your_profile' : 'profile.legacy_member_fallback');
+  const stats = [
+    { id: 'points', value: formatCount(activeProfile.points ?? 0), label: t('profile.stat_points') },
+    { id: 'posts', value: loadingPosts ? '–' : formatCount(postsCount), label: t('profile.stat_posts') },
+    { id: 'comments', value: loadingComments ? '–' : formatCount(commentsCount), label: t('profile.stat_comments') },
+  ];
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <ScreenHeader
+        right={
+          isOwnProfile ? (
+            <>
+              <IconButton
+                icon="bookmark-outline"
+                label={t('profile.action_saved')}
+                onPress={() => router.push('/saved' as any)}
+                filled
+              />
+              <IconButton
+                icon="settings-outline"
+                label={t('profile.action_settings')}
+                onPress={() => router.push('/settings' as any)}
+                filled
+              />
+            </>
+          ) : (
+            <IconButton
+              icon="ellipsis-horizontal"
+              label={t('profile.options')}
+              onPress={() => setMenuVisible(true)}
+              filled
+            />
+          )
+        }
+      />
       <ScrollView
-        style={{ flex: 1 }}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}
+        contentContainerStyle={{ ...pageWidth, paddingHorizontal: GUTTER, paddingBottom: insets.bottom + 32 }}
       >
-        {/* Top bar */}
+        {activeProfile.cover_url ? (
+          <Image
+            source={{ uri: activeProfile.cover_url }}
+            style={{ width: '100%', height: 120, borderRadius: 16, marginBottom: -36, backgroundColor: colors.surface }}
+            resizeMode="cover"
+          />
+        ) : null}
+
         <View
           style={{
-            paddingTop: insets.top,
-            paddingHorizontal: 20,
-            paddingBottom: 8,
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
+            alignSelf: 'flex-start',
+            marginLeft: activeProfile.cover_url ? 12 : 0,
+            marginTop: activeProfile.cover_url ? 0 : 8,
+            borderRadius: 48,
+            borderWidth: activeProfile.cover_url ? 4 : 0,
+            borderColor: colors.background,
           }}
         >
-          <Pressable
-            onPress={() => router.back()}
-            hitSlop={8}
-            style={{ alignSelf: 'flex-start' }}
-          >
-            <Ionicons name="chevron-back" size={26} color={colors.textPrimary} />
-          </Pressable>
-          {!isOwnProfile && id ? (
-            <Pressable onPress={() => setMenuVisible(true)} hitSlop={8}>
-              <Ionicons name="ellipsis-horizontal" size={22} color={colors.textPrimary} />
-            </Pressable>
-          ) : null}
+          <Avatar uri={activeProfile.avatar_url} name={activeProfile.full_name} size={84} />
         </View>
 
-        {/* Hero zone */}
-        <View
-          style={{
-            backgroundColor: colors.surfaceAlt,
-            borderBottomLeftRadius: 24,
-            borderBottomRightRadius: 24,
-            alignItems: 'center',
-            paddingTop: 8,
-            paddingBottom: 32,
-            paddingHorizontal: 20,
-            overflow: 'hidden',
-          }}
+        <Text
+          accessibilityRole="header"
+          style={{ fontFamily: Fonts.heading, fontSize: 26, lineHeight: 34, color: colors.textPrimary, marginTop: 10 }}
         >
-          {/* Cover photo background — purely additive, shown only when cover_url is set */}
-          {activeProfile.cover_url ? (
-            <Image
-              source={{ uri: activeProfile.cover_url }}
-              style={{
-                position: 'absolute',
-                top: 0,
-                left: 0,
-                right: 0,
-                height: 140,
-              }}
-              resizeMode="cover"
-            />
-          ) : null}
-
-          {/* Avatar */}
-          <View
-            style={{
-              width: 88,
-              height: 88,
-              borderRadius: 44,
-              backgroundColor: colors.surface,
-              borderWidth: 2,
-              borderColor: colors.border,
-              alignItems: 'center',
-              justifyContent: 'center',
-              overflow: 'hidden',
-            }}
-          >
-            {activeProfile.avatar_url ? (
-              <Image source={{ uri: activeProfile.avatar_url }} style={{ width: 88, height: 88 }} />
-            ) : (
-              <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 30, color: colors.textPrimary }}>
-                {initials}
-              </Text>
-            )}
-          </View>
-
-          {/* Name */}
-          <Text
-            style={{
-              fontFamily: Fonts.heading,
-              fontSize: 22,
-              color: colors.textPrimary,
-              marginTop: 12,
-              textAlign: 'center',
-            }}
-          >
-            {displayName}
+          {displayName}
+        </Text>
+        {activeProfile.role || activeProfile.location ? (
+          <Text style={{ fontFamily: Fonts.body, fontSize: 15, lineHeight: 22, color: colors.textMuted }}>
+            {[activeProfile.role, activeProfile.location].filter(Boolean).join(' · ')}
           </Text>
+        ) : null}
 
-          {/* Role */}
-          {activeProfile.role ? (
-            <Text style={{ fontFamily: Fonts.body, fontSize: 14, marginTop: 4, color: colors.textMuted }}>
-              {activeProfile.role}
-            </Text>
-          ) : isOwnProfile ? (
-            <Text style={{ fontFamily: Fonts.body, fontSize: 14, marginTop: 4, color: colors.textFaint }}>
-              {t('profile.add_your_role')}
-            </Text>
-          ) : null}
-
-          {/* Location */}
-          {activeProfile.location ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 }}>
-              <Ionicons name="location-outline" size={13} color={colors.gold} />
-              <Text style={{ fontFamily: Fonts.body, fontSize: 13, color: colors.textMuted }}>
-                {activeProfile.location}
-              </Text>
-            </View>
-          ) : null}
-
-          {/* Level badge */}
-          <View style={{ marginTop: 8 }}>
-            <LevelBadge points={activeProfile.points} />
-          </View>
-
-          {/* Constructor badge */}
-          {hasConstructorBadge && (
-            <View style={{ marginTop: 6, flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: colors.gold + '20', borderRadius: 20, paddingHorizontal: 12, paddingVertical: 5, borderWidth: 1, borderColor: colors.gold + '50' }}>
-              <Ionicons name="hammer" size={12} color={colors.gold} />
-              <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 11, color: colors.gold, letterSpacing: 0.5 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
+          <LevelBadge points={activeProfile.points} />
+          {hasConstructorBadge ? (
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 5,
+                backgroundColor: colors.surfaceAlt,
+                borderRadius: 999,
+                paddingHorizontal: 12,
+                paddingVertical: 5,
+              }}
+            >
+              <Ionicons name="hammer" size={13} color={colors.gold} />
+              <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 13, color: colors.gold }}>
                 {t('simulator.portfolio_badge_constructor')}
               </Text>
             </View>
-          )}
-
-          {/* Bio — integrated into hero, below badge */}
-          {activeProfile.bio ? (
-            <Text
-              style={{
-                fontFamily: Fonts.body,
-                fontSize: 13,
-                color: colors.textMuted,
-                textAlign: 'center',
-                maxWidth: '85%',
-                marginTop: 10,
-                lineHeight: 19,
-              }}
-            >
-              {activeProfile.bio}
-            </Text>
-          ) : isOwnProfile ? (
-            <Pressable onPress={() => router.push('/edit-profile' as any)} style={{ marginTop: 8 }}>
-              <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 13, color: colors.gold }}>
-                {t('profile.add_bio')}
-              </Text>
-            </Pressable>
           ) : null}
-
-          {/* Stats row */}
-          <View style={{ flexDirection: 'row', marginTop: 20, marginBottom: 2, gap: 40 }}>
-            {[
-              { id: 'posts', value: loadingPosts ? '—' : formatCount(postsCount), label: t('profile.stat_posts') },
-              { id: 'comments', value: loadingComments ? '—' : formatCount(commentsCount), label: t('profile.stat_comments') },
-              { id: 'resources', value: loadingResources ? '—' : formatCount(resourcesCount), label: t('profile.stat_resources') },
-            ].map((stat) => (
-              <View key={stat.id} style={{ alignItems: 'center' }}>
-                <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 20, color: colors.gold }}>
-                  {stat.value}
-                </Text>
-                <Text style={{ fontFamily: Fonts.body, fontSize: 12, color: colors.textMuted, marginTop: 2 }}>
-                  {stat.label}
-                </Text>
-              </View>
-            ))}
-          </View>
         </View>
 
-        {/* Account actions — own profile only. Other-user profiles show no action row. */}
-        {isOwnProfile ? (
-          <View style={{ flexDirection: 'row', paddingHorizontal: 20, marginTop: 16, gap: 10 }}>
-            {(
-              [
-                { icon: 'create-outline', id: 'edit', route: '/edit-profile' },
-                { icon: 'bookmark-outline', id: 'saved', route: '/saved' },
-                { icon: 'settings-outline', id: 'settings', route: '/settings' },
-              ] as const
-            ).map(({ icon, id, route }) => (
-              <TouchableOpacity
-                key={id}
-                onPress={() => router.push(route as any)}
-                activeOpacity={0.7}
-                style={{
-                  flex: 1,
-                  backgroundColor: colors.surface,
-                  borderRadius: 10,
-                  borderWidth: 1,
-                  borderColor: colors.borderStrong,
-                  alignItems: 'center',
-                  paddingVertical: 12,
-                }}
-              >
-                <Ionicons name={icon} size={20} color={colors.gold} />
-                <Text
-                  style={{
-                    fontFamily: Fonts.body,
-                    fontSize: 11,
-                    color: colors.textSecondary,
-                    marginTop: 5,
-                  }}
-                >
-                  {t(`profile.action_${id}`)}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
+        {activeProfile.bio ? (
+          <Text style={{ fontFamily: Fonts.body, fontSize: 16, lineHeight: 24, color: colors.textSecondary, marginTop: 14 }}>
+            {activeProfile.bio}
+          </Text>
+        ) : isOwnProfile ? (
+          <Text style={{ fontFamily: Fonts.body, fontSize: 15, lineHeight: 22, color: colors.textMuted, marginTop: 14 }}>
+            {t('profile.bio_empty')}
+          </Text>
         ) : null}
 
-        {/* Topics section — shown only when the profile has topics */}
+        {isOwnProfile ? (
+          <Button
+            label={t('profile.edit_profile')}
+            icon="create-outline"
+            variant="secondary"
+            onPress={() => router.push('/edit-profile' as any)}
+            style={{ marginTop: 18 }}
+          />
+        ) : null}
+
+        <View style={{ flexDirection: 'row', backgroundColor: colors.surface, borderRadius: 14, marginTop: 16, paddingVertical: 14 }}>
+          {stats.map((stat, i) => (
+            <View
+              key={stat.id}
+              style={{
+                flex: 1,
+                alignItems: 'center',
+                borderLeftWidth: i > 0 ? 1 : 0,
+                borderLeftColor: colors.borderSubtle,
+              }}
+            >
+              <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 20, color: colors.textPrimary }}>{stat.value}</Text>
+              <Text style={{ fontFamily: Fonts.body, fontSize: 13, color: colors.textMuted }}>{stat.label}</Text>
+            </View>
+          ))}
+        </View>
+
         {activeProfile.topics && activeProfile.topics.length > 0 ? (
-          <View style={{ paddingHorizontal: 20, marginTop: 24 }}>
+          <>
+            <Text
+              accessibilityRole="header"
+              style={{ fontFamily: Fonts.bodySemiBold, fontSize: 18, color: colors.textPrimary, marginTop: 28, marginBottom: 10 }}
+            >
+              {t('topics.title')}
+            </Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {activeProfile.topics.map((topic) => (
                 <View
                   key={topic.id}
-                  style={{
-                    backgroundColor: colors.surfaceAlt,
-                    borderRadius: 999,
-                    borderWidth: 1,
-                    borderColor: colors.border,
-                    paddingHorizontal: 12,
-                    paddingVertical: 4,
-                  }}
+                  style={{ backgroundColor: colors.surfaceAlt, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7 }}
                 >
-                  <Text style={{ fontFamily: Fonts.body, fontSize: 13, color: colors.gold }}>
-                    #{topic.name.replace(/\s+/g, '')}
-                  </Text>
+                  <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 14, color: colors.textSecondary }}>{topic.name}</Text>
                 </View>
               ))}
             </View>
-          </View>
+          </>
         ) : null}
       </ScrollView>
 

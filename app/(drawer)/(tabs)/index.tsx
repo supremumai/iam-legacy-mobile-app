@@ -1,120 +1,65 @@
-﻿import { useEffect, useMemo, useState } from 'react';
-import { Alert, FlatList, Image, LayoutAnimation, Pressable, ScrollView, Text, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Alert, Image, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import {
   HomeEventCard,
   HomePostCard,
   fetchUpcomingEvents,
   fetchRecentPosts,
 } from '../../../lib/home';
-import { HomeCourse, fetchHomeCourses } from '../../../lib/education';
-import { formatMonthDayLabel } from '../../../lib/dateFormat';
+import { ContinueLearningResult, HomeCourse, fetchContinueLearning, fetchHomeCourses } from '../../../lib/education';
+import { formatEventWhen } from '../../../lib/dateFormat';
 import { formatRelativeTime } from '../../../lib/time';
 import { findFirstYouTubeVideoId, youTubeThumbnailUrl } from '../../../lib/youtube';
 import { fetchSavedIds, toggleSave } from '../../../lib/saves';
-import { getInitials } from '../../../lib/avatar';
 import { supabase } from '../../../lib/supabase';
 import { Fonts } from '../../../constants/fonts';
+import { GUTTER, pageWidth } from '../../../constants/layout';
 import { useColors } from '../../../contexts/ThemeContext';
 import GlobalHeader from '../../../components/GlobalHeader';
+import DateBlock from '../../../components/DateBlock';
+import PostActions from '../../../components/PostActions';
+import { plainMentions } from '../../../components/MentionText';
+import ContinueLearningCard from '../../../components/education/ContinueLearningCard';
+import Avatar from '../../../components/ui/Avatar';
+import { SectionTitle } from '../../../components/ui/List';
 import { useLanguage } from '../../../contexts/LanguageContext';
 import { useAuth } from '../../../contexts/AuthContext';
 import { useBlocks } from '../../../contexts/BlocksContext';
 
-// ─── Card sub-components ───────────────────────────────────────────────────────
-// All Pressables use the SAFE static-style pattern:
-//   layout/appearance props → static plain-object `style={{...}}`
-//   pressed-opacity         → inner <View style={{ opacity: ... }}> via children render-prop
+const CARD_WIDTH = 220;
 
-function EventCard({ item, onPress }: { item: HomeEventCard; onPress: () => void }) {
+/** Row in the "Upcoming events" block. */
+function EventRow({ item, onPress }: { item: HomeEventCard; onPress: () => void }) {
   const { t, locale } = useLanguage();
   const colors = useColors();
-  const dateLabel = item.event_date
-    ? formatMonthDayLabel(new Date(item.event_date), locale)
-    : null;
-  const locationLine = item.is_online ? t('home.online') : item.location ?? null;
-
+  const place = item.is_online ? t('home.online') : item.location;
+  const when = item.event_date ? formatEventWhen(item.event_date, locale) : null;
   return (
-    <Pressable
+    <TouchableOpacity
       onPress={onPress}
-      style={{
-        width: 200,
-        borderRadius: 12,
-        backgroundColor: colors.surface,
-        borderWidth: 1,
-        borderColor: colors.border,
-        overflow: 'hidden',
-      }}
+      activeOpacity={0.7}
+      accessibilityRole="button"
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: GUTTER, paddingVertical: 8 }}
     >
-      {({ pressed }) => (
-        <View style={{ opacity: pressed ? 0.8 : 1 }}>
-          {/* Media area */}
-          <View style={{ width: '100%', height: 110 }}>
-            {item.image_url ? (
-              <Image
-                source={{ uri: item.image_url }}
-                style={{ width: '100%', height: 110 }}
-                resizeMode="cover"
-              />
-            ) : (
-              <View
-                style={{
-                  width: '100%',
-                  height: 110,
-                  backgroundColor: colors.warningBg,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <Ionicons name="calendar-outline" size={28} color={colors.warning} />
-              </View>
-            )}
-          </View>
-
-          {/* Body */}
-          <View style={{ padding: 12 }}>
-            {dateLabel ? (
-              <Text
-                style={{
-                  fontFamily: Fonts.bodyBold,
-                  fontSize: 11,
-                  color: colors.warning,
-                  textTransform: 'uppercase',
-                  letterSpacing: 0.6,
-                }}
-              >
-                {dateLabel}
-              </Text>
-            ) : null}
-            <Text
-              style={{
-                fontFamily: Fonts.bodySemiBold,
-                fontSize: 14,
-                color: colors.textPrimary,
-                marginTop: 4,
-              }}
-              numberOfLines={2}
-            >
-              {item.title ?? t('home.untitled_event')}
-            </Text>
-            {locationLine ? (
-              <Text
-                style={{
-                  fontFamily: Fonts.body,
-                  fontSize: 12,
-                  color: colors.textTertiary,
-                  marginTop: 3,
-                }}
-                numberOfLines={1}
-              >
-                {locationLine}
-              </Text>
-            ) : null}
-          </View>
-        </View>
-      )}
-    </Pressable>
+      <DateBlock iso={item.event_date} />
+      <View style={{ flex: 1 }}>
+        <Text numberOfLines={1} style={{ fontFamily: Fonts.bodySemiBold, fontSize: 16, color: colors.textPrimary }}>
+          {item.title ?? t('home.untitled_event')}
+        </Text>
+        <Text numberOfLines={1} style={{ fontFamily: Fonts.body, fontSize: 14, lineHeight: 20, color: colors.textSecondary }}>
+          {when}
+        </Text>
+        {place ? (
+          <Text numberOfLines={1} style={{ fontFamily: Fonts.body, fontSize: 14, lineHeight: 20, color: colors.textMuted }}>
+            {place}
+          </Text>
+        ) : null}
+      </View>
+      <Ionicons name="chevron-forward" size={18} color={colors.textFaint} />
+    </TouchableOpacity>
   );
 }
 
@@ -127,432 +72,136 @@ interface CommunityPostCardProps {
   onToggleSave: () => void;
 }
 
+/** Compact post: text beside a small picture, so several fit on one screen. */
 function CommunityPostCard({ item, isLiked, isSaved, onPress, onToggleLike, onToggleSave }: CommunityPostCardProps) {
   const { t, locale } = useLanguage();
   const colors = useColors();
-  const [expanded, setExpanded] = useState(false);
 
   const isPoll = item.post_type === 'poll';
-  // Fix: show media strip whenever image_url is present, regardless of post_type
-  const hasImage = !!item.image_url;
-  const videoId = hasImage ? null : findFirstYouTubeVideoId(item.content);
-  const isVideo = !hasImage && !!videoId;
-  const thumbUri = hasImage ? item.image_url : videoId ? youTubeThumbnailUrl(videoId) : null;
-
-  const initials = getInitials(item.authorName !== 'Legacy Member' ? item.authorName : null);
-  const relativeDate = formatRelativeTime(item.created_at, locale);
-
-  // Overflow detection for expand wedge
-  const textOverflows = !isPoll && !hasImage && !isVideo && item.content.length > 200;
-  const pollOverflows = isPoll && item.pollOptions.length > 2;
-  const mediaExpandable = hasImage || isVideo;
-  const canExpand = textOverflows || pollOverflows || mediaExpandable;
-
-  const toggleExpanded = () => {
-    LayoutAnimation.configureNext({
-      duration: 200,
-      update: { type: LayoutAnimation.Types.easeInEaseOut },
-    });
-    setExpanded((e) => !e);
-  };
-
-  const visibleOptions = expanded ? item.pollOptions : item.pollOptions.slice(0, 2);
+  const videoId = item.image_url ? null : findFirstYouTubeVideoId(item.content);
+  const thumbUri = item.image_url ?? (videoId ? youTubeThumbnailUrl(videoId) : null);
+  const votes = item.pollTotalVotes === 1 ? t('community.one_vote') : t('community.count_votes', { count: item.pollTotalVotes });
 
   return (
-    <Pressable
-      onPress={onPress}
+    <View
       style={{
-        width: 300,
-        borderRadius: 12,
+        marginHorizontal: GUTTER,
+        marginBottom: 10,
+        borderRadius: 16,
         backgroundColor: colors.surface,
-        borderWidth: 1,
-        borderColor: colors.border,
-        overflow: 'hidden',
+        paddingHorizontal: 14,
+        paddingTop: 14,
+        paddingBottom: 12,
       }}
     >
-      {({ pressed }) => (
-        <View style={{ opacity: pressed ? 0.8 : 1 }}>
-          {/* Media strip — image or video thumbnail */}
-          {(hasImage || isVideo) && (
-            <View style={{ width: '100%', height: expanded ? 200 : 110 }}>
-              {thumbUri ? (
-                <Image
-                  source={{ uri: thumbUri }}
-                  style={{ width: '100%', height: '100%' }}
-                  resizeMode="cover"
-                />
-              ) : (
-                <View
-                  style={{
-                    width: '100%',
-                    height: '100%',
-                    backgroundColor: colors.borderSubtle,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <Ionicons name="image-outline" size={28} color={colors.textMuted} />
-                </View>
-              )}
-              {isVideo && (
-                <View
-                  style={{
-                    position: 'absolute',
-                    top: 0, left: 0, right: 0, bottom: 0,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <View
-                    style={{
-                      width: 36,
-                      height: 36,
-                      borderRadius: 18,
-                      backgroundColor: colors.gold,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    <Ionicons name="play" size={16} color="#0a0900" style={{ marginLeft: 2 }} />
-                  </View>
-                </View>
-              )}
-            </View>
-          )}
-
-          {/* Body */}
-          <View style={{ padding: 12 }}>
-            {/* Author row */}
-            <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}>
-              <View
-                style={{
-                  width: 32,
-                  height: 32,
-                  borderRadius: 16,
-                  backgroundColor: colors.background,
-                  borderWidth: 1,
-                  borderColor: colors.border,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  overflow: 'hidden',
-                  flexShrink: 0,
-                }}
-              >
-                {item.authorAvatar ? (
-                  <Image source={{ uri: item.authorAvatar }} style={{ width: 32, height: 32 }} />
-                ) : (
-                  <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 11, color: colors.textPrimary }}>
-                    {initials}
-                  </Text>
-                )}
-              </View>
-              <View style={{ flex: 1, marginLeft: 8 }}>
-                <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 13, color: colors.textPrimary }} numberOfLines={1}>
-                  {item.authorName}
-                </Text>
-                <Text style={{ fontFamily: Fonts.body, fontSize: 11, color: colors.textMuted }}>
-                  {relativeDate}
-                </Text>
-              </View>
-            </View>
-
-            {/* Topic pill */}
-            {item.topic_name ? (
-              <View
-                style={{
-                  alignSelf: 'flex-start',
-                  backgroundColor: colors.background,
-                  borderRadius: 999,
-                  borderWidth: 1,
-                  borderColor: colors.border,
-                  paddingHorizontal: 8,
-                  paddingVertical: 2,
-                  marginBottom: 6,
-                }}
-              >
-                <Text style={{ fontFamily: Fonts.body, fontSize: 11, color: colors.gold }}>
-                  #{item.topic_name.replace(/\s+/g, '')}
-                </Text>
-              </View>
-            ) : null}
-
-            {/* Content zone */}
-            {isPoll ? (
-              <>
-                <Text
-                  style={{
-                    fontFamily: Fonts.bodySemiBold,
-                    fontSize: 13,
-                    color: colors.textPrimary,
-                    marginBottom: 6,
-                    lineHeight: 19,
-                  }}
-                  numberOfLines={expanded ? undefined : 2}
-                >
-                  {item.pollQuestion ?? item.content}
-                </Text>
-                {visibleOptions.map((opt) => {
-                  const pct = item.pollTotalVotes > 0
-                    ? Math.round((opt.votes_count / item.pollTotalVotes) * 100)
-                    : 0;
-                  return (
-                    <View
-                      key={opt.id}
-                      style={{
-                        height: 28,
-                        backgroundColor: '#111008',
-                        borderRadius: 5,
-                        borderWidth: 1,
-                        borderColor: colors.borderStrong,
-                        overflow: 'hidden',
-                        justifyContent: 'center',
-                        marginBottom: 4,
-                      }}
-                    >
-                      {pct > 0 && (
-                        <View
-                          style={{
-                            position: 'absolute',
-                            left: 0, top: 0, bottom: 0,
-                            width: `${pct}%`,
-                            backgroundColor: 'rgba(201,168,76,0.25)',
-                          }}
-                        />
-                      )}
-                      <View style={{ flexDirection: 'row', paddingHorizontal: 8, justifyContent: 'space-between' }}>
-                        <Text style={{ fontFamily: Fonts.body, fontSize: 11, color: colors.textPrimary }} numberOfLines={1}>
-                          {opt.label}
-                        </Text>
-                        {item.pollTotalVotes > 0 && (
-                          <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 11, color: colors.gold }}>
-                            {pct}%
-                          </Text>
-                        )}
-                      </View>
-                    </View>
-                  );
-                })}
-                <Text style={{ fontFamily: Fonts.body, fontSize: 10, color: colors.textMuted, marginTop: 2 }}>
-                  {item.pollTotalVotes === 1 ? t('community.one_vote') : t('community.count_votes', { count: item.pollTotalVotes })}
-                </Text>
-              </>
-            ) : (
-              <Text
-                style={{
-                  fontFamily: Fonts.body,
-                  fontSize: 13,
-                  color: colors.textSecondary,
-                  lineHeight: 19,
-                }}
-                numberOfLines={expanded ? undefined : 4}
-              >
-                {item.content}
-              </Text>
-            )}
-          </View>
-
-          {/* Expand wedge — only when content overflows collapsed state */}
-          {canExpand && (
-            <Pressable
-              onPress={(e) => { e.stopPropagation?.(); toggleExpanded(); }}
-              hitSlop={4}
-              style={{
-                alignItems: 'center',
-                paddingVertical: 6,
-                borderTopWidth: 1,
-                borderTopColor: 'rgba(201,168,76,0.15)',
-              }}
-            >
-              <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={colors.gold} />
-            </Pressable>
-          )}
-
-          {/* Footer: like, comment, save */}
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              paddingHorizontal: 12,
-              paddingTop: 8,
-              paddingBottom: 12,
-              gap: 16,
-            }}
-          >
-            <Pressable
-              onPress={(e) => { e.stopPropagation?.(); onToggleLike(); }}
-              hitSlop={8}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
-            >
-              <Ionicons name={isLiked ? 'heart' : 'heart-outline'} size={16} color={isLiked ? colors.error : colors.textMuted} />
-              <Text style={{ fontFamily: Fonts.body, fontSize: 12, color: colors.textMuted }}>
-                {item.likes_count}
-              </Text>
-            </Pressable>
-            <Pressable
-              onPress={onPress}
-              hitSlop={8}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
-            >
-              <Ionicons name="chatbubble-outline" size={14} color={colors.textMuted} />
-              <Text style={{ fontFamily: Fonts.body, fontSize: 12, color: colors.textMuted }}>
-                {item.comments_count}
-              </Text>
-            </Pressable>
-            <Pressable
-              onPress={(e) => { e.stopPropagation?.(); onToggleSave(); }}
-              hitSlop={8}
-              style={{ marginLeft: 'auto' }}
-            >
-              <Ionicons name={isSaved ? 'bookmark' : 'bookmark-outline'} size={16} color={isSaved ? colors.gold : colors.textMuted} />
-            </Pressable>
+      <TouchableOpacity onPress={onPress} activeOpacity={0.7} accessibilityRole="button">
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <Avatar uri={item.authorAvatar} name={item.authorName} size={34} />
+          <View style={{ flex: 1 }}>
+            <Text numberOfLines={1} style={{ fontFamily: Fonts.bodySemiBold, fontSize: 15, color: colors.textPrimary }}>
+              {item.authorName}
+            </Text>
+            <Text numberOfLines={1} style={{ fontFamily: Fonts.body, fontSize: 13, lineHeight: 18, color: colors.textMuted }}>
+              {isPoll ? `${t('community.poll_badge')} · ` : ''}
+              {formatRelativeTime(item.created_at, locale)}
+              {item.topic_name ? ` · ${item.topic_name}` : ''}
+            </Text>
           </View>
         </View>
-      )}
-    </Pressable>
+        <View style={{ flexDirection: 'row', gap: 12, marginTop: 10 }}>
+          <View style={{ flex: 1 }}>
+            <Text
+              numberOfLines={3}
+              style={{
+                fontFamily: isPoll ? Fonts.bodySemiBold : Fonts.body,
+                fontSize: 16,
+                lineHeight: 23,
+                color: colors.textPrimary,
+              }}
+            >
+              {isPoll ? item.pollQuestion ?? item.content : plainMentions(item.content)}
+            </Text>
+            {isPoll ? (
+              <Text style={{ fontFamily: Fonts.body, fontSize: 14, lineHeight: 22, color: colors.textMuted }}>{votes}</Text>
+            ) : null}
+          </View>
+          {thumbUri ? (
+            <View style={{ width: 84, height: 84, borderRadius: 12, overflow: 'hidden', backgroundColor: colors.surfaceAlt }}>
+              <Image source={{ uri: thumbUri }} style={{ width: 84, height: 84 }} resizeMode="cover" />
+              {videoId ? (
+                <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
+                  <Ionicons name="play-circle" size={32} color={colors.playIconColor} />
+                </View>
+              ) : null}
+            </View>
+          ) : null}
+        </View>
+      </TouchableOpacity>
+      <PostActions
+        likes={item.likes_count}
+        comments={item.comments_count}
+        isLiked={isLiked}
+        isSaved={isSaved}
+        onLike={onToggleLike}
+        onComment={onPress}
+        onSave={onToggleSave}
+      />
+    </View>
   );
 }
 
 function CourseCard({ item, onPress }: { item: HomeCourse; onPress: () => void }) {
   const { t } = useLanguage();
   const colors = useColors();
+  const thumb = item.thumbnail_url ?? item.track_thumbnail_url;
 
   const difficulty = item.difficulty?.toLowerCase() ?? null;
-  const difficultyColor =
-    difficulty === 'advanced'
-      ? colors.error
-      : difficulty === 'intermediate'
-      ? colors.warning
-      : colors.success;
-
   const difficultyLabels: Record<string, string> = {
     beginner: t('education.difficulty_beginner'),
     intermediate: t('education.difficulty_intermediate'),
     advanced: t('education.difficulty_advanced'),
   };
   const difficultyLabel = difficulty ? (difficultyLabels[difficulty] ?? item.difficulty) : null;
-
   const modulesLabel =
-    item.modules_count === 1
-      ? t('home.one_module')
-      : t('home.count_modules', { count: item.modules_count });
+    item.modules_count === 1 ? t('home.one_module') : t('home.count_modules', { count: item.modules_count });
 
   return (
-    <Pressable
+    <TouchableOpacity
       onPress={onPress}
-      style={{
-        width: 200,
-        borderRadius: 12,
-        backgroundColor: colors.surface,
-        borderWidth: 1,
-        borderColor: colors.border,
-        overflow: 'hidden',
-      }}
+      activeOpacity={0.75}
+      accessibilityRole="button"
+      style={{ width: CARD_WIDTH, borderRadius: 16, backgroundColor: colors.surface, overflow: 'hidden' }}
     >
-      {({ pressed }) => (
-        <View style={{ opacity: pressed ? 0.8 : 1 }}>
-          <View style={{ width: '100%', height: 110 }}>
-            {(item.thumbnail_url ?? item.track_thumbnail_url) ? (
-              <Image
-                source={{ uri: (item.thumbnail_url ?? item.track_thumbnail_url) as string }}
-                style={{ width: '100%', height: 110 }}
-                resizeMode="cover"
-              />
-            ) : (
-              <View
-                style={{
-                  width: '100%',
-                  height: 110,
-                  backgroundColor: colors.borderSubtle,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <Ionicons name="book-outline" size={28} color={colors.gold} />
-              </View>
-            )}
-          </View>
-
-          <View style={{ padding: 12 }}>
-            <Text
-              style={{
-                fontFamily: Fonts.bodySemiBold,
-                fontSize: 13,
-                color: colors.textPrimary,
-                marginBottom: 6,
-              }}
-              numberOfLines={2}
-            >
-              {item.title}
-            </Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              {difficultyLabel ? (
-                <Text
-                  style={{
-                    fontFamily: Fonts.bodyBold,
-                    fontSize: 10,
-                    color: difficultyColor,
-                    textTransform: 'uppercase',
-                    letterSpacing: 0.6,
-                  }}
-                >
-                  {difficultyLabel}
-                </Text>
-              ) : null}
-              <Text
-                style={{
-                  fontFamily: Fonts.body,
-                  fontSize: 11,
-                  color: colors.textTertiary,
-                }}
-              >
-                {modulesLabel}
-              </Text>
-            </View>
-          </View>
+      {thumb ? (
+        <Image source={{ uri: thumb }} style={{ width: CARD_WIDTH, height: 116 }} resizeMode="cover" />
+      ) : (
+        <View style={{ height: 116, backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name="book-outline" size={30} color={colors.gold} />
         </View>
       )}
-    </Pressable>
+      <View style={{ padding: 12, gap: 4 }}>
+        <Text numberOfLines={2} style={{ fontFamily: Fonts.bodySemiBold, fontSize: 15, lineHeight: 21, color: colors.textPrimary }}>
+          {item.title}
+        </Text>
+        <Text numberOfLines={1} style={{ fontFamily: Fonts.body, fontSize: 13, color: colors.textMuted }}>
+          {difficultyLabel ? `${difficultyLabel} · ` : ''}
+          {modulesLabel}
+        </Text>
+      </View>
+    </TouchableOpacity>
   );
 }
 
-// ─── Carousel section separator ───────────────────────────────────────────────
-
-function SectionTitle({ children }: { children: string }) {
+function EmptyLine({ message }: { message: string }) {
   const colors = useColors();
   return (
-    <Text
-      style={{
-        fontFamily: Fonts.heading,
-        fontSize: 18,
-        color: colors.gold,
-        paddingHorizontal: 20,
-        marginTop: 28,
-        marginBottom: 12,
-      }}
-    >
-      {children}
-    </Text>
+    <Text style={{ fontFamily: Fonts.body, fontSize: 15, color: colors.textMuted, paddingHorizontal: GUTTER }}>{message}</Text>
   );
 }
 
-function EmptySection({ message }: { message: string }) {
-  const colors = useColors();
-  return (
-    <Text
-      style={{
-        fontFamily: Fonts.body,
-        fontSize: 13,
-        color: colors.textTertiary,
-        paddingHorizontal: 20,
-      }}
-    >
-      {message}
-    </Text>
-  );
-}
-
-function CardSeparator() {
-  return <View style={{ width: 12 }} />;
+function greetingKey(hour: number): string {
+  if (hour >= 5 && hour < 12) return 'home.good_morning';
+  return hour >= 12 && hour < 18 ? 'home.good_afternoon' : 'home.good_evening';
 }
 
 // ─── Screen ───────────────────────────────────────────────────────────────────
@@ -561,7 +210,8 @@ export default function HomeScreen() {
   const router = useRouter();
   const { t } = useLanguage();
   const colors = useColors();
-  const { user } = useAuth();
+  const insets = useSafeAreaInsets();
+  const { user, profile } = useAuth();
   const { blockedIds, blockedKey, loaded: blocksLoaded } = useBlocks();
 
   // Each section has independent loaded/items state
@@ -571,6 +221,8 @@ export default function HomeScreen() {
   const [postsLoaded, setPostsLoaded] = useState(false);
   const [courses, setCourses] = useState<HomeCourse[]>([]);
   const [coursesLoaded, setCoursesLoaded] = useState(false);
+
+  const [continueLearning, setContinueLearning] = useState<ContinueLearningResult | null>(null);
 
   const [likedPostIds, setLikedPostIds] = useState<Set<string>>(new Set());
   const [savedPostIds, setSavedPostIds] = useState<Set<string>>(new Set());
@@ -589,6 +241,13 @@ export default function HomeScreen() {
       setCoursesLoaded(true);
     })();
   }, [user?.id]);
+
+  // On focus, so it moves on after a lesson or quiz.
+  useFocusEffect(
+    useCallback(() => {
+      fetchContinueLearning(user?.id ?? null).then(setContinueLearning);
+    }, [user?.id]),
+  );
 
   // Posts refetch when the blocked set changes (server-side exclusion); the
   // client-side filter below hides a newly blocked author instantly.
@@ -688,87 +347,110 @@ export default function HomeScreen() {
     }
   };
 
+  const firstName = profile?.full_name?.trim().split(/\s+/)[0] ?? profile?.username;
+  const greeting = t(greetingKey(new Date().getHours()));
+  const goTo = (section: 'community' | 'events' | 'education', query = '') =>
+    router.navigate(`/(drawer)/(tabs)/${section}${query}` as any);
+
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <GlobalHeader />
 
-      {/* ── Carousels ────────────────────────────────────────────────────── */}
       <ScrollView
         style={{ flex: 1 }}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: 40 }}
+        contentContainerStyle={{ ...pageWidth, paddingBottom: insets.bottom + 32 }}
       >
-        {/* SECTION 1 — Upcoming Events */}
-        <SectionTitle>{t('home.upcoming_events')}</SectionTitle>
-        {eventsLoaded ? (
-          events.length === 0 ? (
-            <EmptySection message={t('home.no_upcoming_events')} />
-          ) : (
-            <FlatList<HomeEventCard>
-              horizontal
-              data={events}
-              keyExtractor={(item) => item.id}
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ paddingHorizontal: 20 }}
-              ItemSeparatorComponent={CardSeparator}
-              renderItem={({ item }) => (
-                <EventCard item={item} onPress={() => router.push(`/event/${item.id}` as any)} />
-              )}
-            />
-          )
+        <Text
+          style={{
+            fontFamily: Fonts.heading,
+            fontSize: 28,
+            lineHeight: 36,
+            color: colors.textPrimary,
+            paddingHorizontal: GUTTER,
+            marginTop: 12,
+          }}
+        >
+          {greeting}
+          {firstName ? (
+            <>
+              {', '}
+              <Text style={{ color: colors.gold }}>{firstName}</Text>
+            </>
+          ) : null}
+        </Text>
+
+        {/* Opens the composer in Community */}
+        <TouchableOpacity
+          onPress={() => goTo('community', `?compose=${Date.now()}`)}
+          activeOpacity={0.7}
+          accessibilityRole="button"
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            marginHorizontal: GUTTER,
+            marginTop: 16,
+            minHeight: 54,
+            paddingLeft: 18,
+            paddingRight: 8,
+            borderRadius: 27,
+            backgroundColor: colors.surface,
+          }}
+        >
+          <Text numberOfLines={1} style={{ flex: 1, fontFamily: Fonts.body, fontSize: 16, color: colors.textMuted }}>
+            {t('composer.prompt')}
+          </Text>
+          <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: colors.gold, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="add" size={24} color={colors.background} />
+          </View>
+        </TouchableOpacity>
+
+        {continueLearning ? (
+          <>
+            <SectionTitle title={t('education.continue_learning')} />
+            <ContinueLearningCard item={continueLearning} />
+          </>
         ) : null}
 
-        {/* SECTION 2 — From the Community */}
-        <SectionTitle>{t('home.from_the_community')}</SectionTitle>
-        {postsLoaded ? (
-          visiblePosts.length === 0 ? (
-            <EmptySection message={t('home.no_posts_yet')} />
-          ) : (
-            <FlatList<HomePostCard>
-              horizontal
-              data={visiblePosts}
-              keyExtractor={(item) => item.id}
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ paddingHorizontal: 20, alignItems: 'flex-start' }}
-              ItemSeparatorComponent={CardSeparator}
-              renderItem={({ item }) => (
-                <CommunityPostCard
-                  item={item}
-                  isLiked={likedPostIds.has(item.id)}
-                  isSaved={savedPostIds.has(item.id)}
-                  onPress={() => router.push(`/post?id=${item.id}` as any)}
-                  onToggleLike={() => handleToggleLike(item)}
-                  onToggleSave={() => handleToggleSave(item)}
-                />
-              )}
-            />
-          )
-        ) : null}
+        <SectionTitle title={t('home.upcoming_events')} action={t('home.see_all')} onAction={() => goTo('events')} />
+        {!eventsLoaded ? null : events.length === 0 ? (
+          <EmptyLine message={t('home.no_upcoming_events')} />
+        ) : (
+          events
+            .slice(0, 3)
+            .map((item) => <EventRow key={item.id} item={item} onPress={() => router.push(`/event/${item.id}` as any)} />)
+        )}
 
-        {/* SECTION 3 — Latest in Education */}
-        <SectionTitle>{t('home.latest_in_education')}</SectionTitle>
-        {coursesLoaded ? (
-          courses.length === 0 ? (
-            <EmptySection message={t('home.no_courses_yet')} />
-          ) : (
-            <FlatList<HomeCourse>
-              horizontal
-              data={courses}
-              keyExtractor={(item) => item.id}
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ paddingHorizontal: 20 }}
-              ItemSeparatorComponent={CardSeparator}
-              renderItem={({ item }) => (
-                <CourseCard
-                  item={item}
-                  onPress={() => router.push(`/education/course/${item.id}` as any)}
-                />
-              )}
-            />
-          )
-        ) : null}
+        <SectionTitle title={t('home.from_the_community')} action={t('home.see_all')} onAction={() => goTo('community')} />
+        {!postsLoaded ? null : visiblePosts.length === 0 ? (
+          <EmptyLine message={t('home.no_posts_yet')} />
+        ) : (
+          visiblePosts
+            .slice(0, 3)
+            .map((item) => (
+              <CommunityPostCard
+                key={item.id}
+                item={item}
+                isLiked={likedPostIds.has(item.id)}
+                isSaved={savedPostIds.has(item.id)}
+                onPress={() => router.push(`/post?id=${item.id}` as any)}
+                onToggleLike={() => handleToggleLike(item)}
+                onToggleSave={() => handleToggleSave(item)}
+              />
+            ))
+        )}
+
+        <SectionTitle title={t('home.latest_in_education')} action={t('home.see_all')} onAction={() => goTo('education')} />
+        {!coursesLoaded ? null : courses.length === 0 ? (
+          <EmptyLine message={t('home.no_courses_yet')} />
+        ) : (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: GUTTER, gap: 12 }}>
+            {courses.map((item) => (
+              <CourseCard key={item.id} item={item} onPress={() => router.push(`/education/course/${item.id}` as any)} />
+            ))}
+          </ScrollView>
+        )}
       </ScrollView>
-
     </View>
   );
 }

@@ -1,387 +1,185 @@
-import { ActivityIndicator, Image, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { Image, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { usePathname, useRouter } from 'expo-router';
 import type { DrawerContentComponentProps } from '@react-navigation/drawer';
 import { useAuth } from '../contexts/AuthContext';
 import { useIsAdmin } from '../hooks/useIsAdmin';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useColors, useTheme } from '../contexts/ThemeContext';
 import { Fonts } from '../constants/fonts';
+import Avatar from './ui/Avatar';
+import IconButton, { type IoniconName } from './ui/IconButton';
 
-// ─── DrawerItem ──────────────────────────────────────────────────────────────
-// All tappable rows use TouchableOpacity with static style (never Pressable with
-// style={({pressed}) => (...)}).
-
-type IoniconName = React.ComponentProps<typeof Ionicons>['name'];
-
-function DrawerItem({
-  icon,
-  label,
-  onPress,
-  colors,
-}: {
-  icon: IoniconName;
+interface NavItem {
+  path: string;
   label: string;
-  onPress: () => void;
-  colors: ReturnType<typeof useColors>;
-}) {
+  icon: IoniconName;
+  activeIcon?: IoniconName;
+}
+
+function NavRow({ item, active = false, onPress }: { item: NavItem; active?: boolean; onPress: () => void }) {
+  const colors = useColors();
   return (
     <TouchableOpacity
       onPress={onPress}
-      activeOpacity={0.65}
+      activeOpacity={0.6}
+      accessibilityRole="button"
+      accessibilityState={{ selected: active }}
       style={{
         flexDirection: 'row',
         alignItems: 'center',
-        paddingVertical: 14,
-        borderBottomWidth: 1,
-        borderBottomColor: colors.borderSubtle,
+        height: 46,
+        paddingHorizontal: 12,
         gap: 14,
+        borderRadius: 12,
+        backgroundColor: active ? colors.surfaceAlt : 'transparent',
       }}
     >
-      <Ionicons name={icon} size={20} color={colors.textSecondary} />
-      <Text style={{ fontFamily: Fonts.body, fontSize: 15, color: colors.textPrimary }}>
-        {label}
+      <Ionicons
+        name={active && item.activeIcon ? item.activeIcon : item.icon}
+        size={21}
+        color={active ? colors.gold : colors.textSecondary}
+      />
+      <Text
+        numberOfLines={1}
+        style={{
+          flex: 1,
+          fontFamily: active ? Fonts.bodySemiBold : Fonts.body,
+          fontSize: 16,
+          color: colors.textPrimary,
+        }}
+      >
+        {item.label}
       </Text>
     </TouchableOpacity>
   );
 }
 
-// ─── SectionLabel ─────────────────────────────────────────────────────────────
-function SectionLabel({ title, colors }: { title: string; colors: ReturnType<typeof useColors> }) {
+function GroupLabel({ children }: { children: string }) {
+  const colors = useColors();
   return (
     <Text
       style={{
         fontFamily: Fonts.bodySemiBold,
-        fontSize: 10,
-        color: colors.gold,
-        letterSpacing: 1.2,
-        textTransform: 'uppercase',
+        fontSize: 13,
+        color: colors.textTertiary,
+        paddingHorizontal: 12,
+        marginTop: 22,
         marginBottom: 4,
-        marginTop: 4,
       }}
     >
-      {title}
+      {children}
     </Text>
   );
 }
 
-// ─── DrawerContent ────────────────────────────────────────────────────────────
+/** Sidebar: the main sections, then the other pages, with the account pinned at the bottom. */
 export default function DrawerContent({ navigation }: DrawerContentComponentProps) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { profile, signOut } = useAuth();
+  const pathname = usePathname();
+  const { profile } = useAuth();
   const isAdmin = useIsAdmin();
-  const { locale, setLocale, t } = useLanguage();
+  const { t } = useLanguage();
   const colors = useColors();
-  const { theme, setTheme } = useTheme();
-  const [signingOut, setSigningOut] = useState(false);
+  const { theme } = useTheme();
 
-  const firstName =
-    profile?.full_name?.split(' ')[0] ??
-    profile?.username ??
-    t('drawer.greeting_fallback');
+  const main: NavItem[] = [
+    { path: '/', label: t('drawer.home'), icon: 'home-outline', activeIcon: 'home' },
+    { path: '/community', label: t('community.title'), icon: 'chatbubbles-outline', activeIcon: 'chatbubbles' },
+    { path: '/events', label: t('events.title'), icon: 'calendar-outline', activeIcon: 'calendar' },
+    { path: '/education', label: t('education.title'), icon: 'book-outline', activeIcon: 'book' },
+  ];
+  const explore: NavItem[] = [
+    { path: '/members', label: t('members.title'), icon: 'people-outline' },
+    { path: '/leaderboard', label: t('leaderboard.title'), icon: 'trophy-outline' },
+    { path: '/topics', label: t('drawer.topics'), icon: 'pricetags-outline' },
+    { path: '/saved', label: t('saved.title'), icon: 'bookmark-outline' },
+  ];
+  const admin: NavItem[] = [
+    { path: '/create-event', label: t('drawer.create_event'), icon: 'add-circle-outline' },
+    { path: '/admin/reports', label: t('moderation.reports_title'), icon: 'flag-outline' },
+  ];
 
-  const navigate = (path: string) => {
+  const open = (path: string) => {
     navigation.closeDrawer();
     router.push(path as any);
   };
-
-  const handleSignOut = async () => {
-    if (signingOut) return;
-    setSigningOut(true);
+  // Main sections switch in place, so they never pile up behind the back button.
+  const switchTo = (path: string) => {
     navigation.closeDrawer();
-    try {
-      await signOut();
-    } finally {
-      setSigningOut(false);
-    }
+    router.navigate((path === '/' ? '/(drawer)/(tabs)/' : `/(drawer)/(tabs)${path}`) as any);
   };
 
+  const name = profile?.full_name ?? profile?.username ?? t('profile.legacy_member_fallback');
+
   return (
-    <View
-      style={{
-        flex: 1,
-        backgroundColor: colors.background,
-        paddingTop: insets.top,
-      }}
-    >
+    <View style={{ flex: 1, backgroundColor: colors.background, paddingTop: insets.top }}>
+      <View style={{ height: 72, justifyContent: 'center', paddingLeft: 12 }}>
+        <Image
+          source={
+            theme === 'dark' ? require('../assets/legacy-logo.png') : require('../assets/legacy-logo-dark.png')
+          }
+          accessibilityLabel="I Am Legacy"
+          style={{ width: 96, height: 44 }}
+          resizeMode="contain"
+        />
+      </View>
+
       <ScrollView
+        style={{ flex: 1 }}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}
+        contentContainerStyle={{ paddingHorizontal: 10, paddingBottom: 20 }}
       >
-        {/* ── Close button ─────────────────────────────────────────── */}
-        <View
-          style={{
-            flexDirection: 'row',
-            justifyContent: 'flex-end',
-            paddingHorizontal: 20,
-            paddingTop: 12,
-            paddingBottom: 4,
-          }}
-        >
-          <TouchableOpacity
-            onPress={() => navigation.closeDrawer()}
-            activeOpacity={0.65}
-            hitSlop={12}
-          >
-            <Ionicons name="close" size={24} color={colors.textMuted} />
-          </TouchableOpacity>
-        </View>
+        {main.map((item) => (
+          <NavRow key={item.path} item={item} active={pathname === item.path} onPress={() => switchTo(item.path)} />
+        ))}
 
-        {/* ── Brand mark: logo + greeting ──────────────────────────── */}
-        <View
-          style={{
-            alignItems: 'center',
-            paddingTop: 20,
-            paddingBottom: 20,
-            borderBottomWidth: 1,
-            borderBottomColor: colors.border,
-          }}
-        >
-          <Image
-            source={
-              theme === 'dark'
-                ? require('../assets/legacy-logo.png')
-                : require('../assets/legacy-logo-dark.png')
-            }
-            style={{ width: 220, height: 74 }}
-            resizeMode="contain"
-          />
-          <Text
-            style={{
-              fontFamily: Fonts.bodySemiBold,
-              fontSize: 18,
-              color: colors.textPrimary,
-              marginTop: 10,
-            }}
-            numberOfLines={1}
-          >
-            {t('drawer.greeting_prefix')}
-            <Text style={{ color: colors.gold }}>{firstName}</Text>
-          </Text>
-        </View>
+        <GroupLabel>{t('drawer.explore_section')}</GroupLabel>
+        {explore.map((item) => (
+          <NavRow key={item.path} item={item} onPress={() => open(item.path)} />
+        ))}
 
-        {/* ── Sección: Community (admin only) ──────────────────────── */}
         {isAdmin ? (
-          <View
-            style={{
-              paddingTop: 20,
-              paddingHorizontal: 20,
-              borderTopWidth: 1,
-              borderTopColor: colors.borderSubtle,
-              marginTop: 16,
-            }}
-          >
-            <SectionLabel title={t('drawer.community_section')} colors={colors} />
-            <DrawerItem
-              icon="calendar-outline"
-              label={t('drawer.create_event')}
-              onPress={() => navigate('/create-event')}
-              colors={colors}
-            />
-          </View>
+          <>
+            <GroupLabel>{t('settings.section_admin')}</GroupLabel>
+            {admin.map((item) => (
+              <NavRow key={item.path} item={item} onPress={() => open(item.path)} />
+            ))}
+          </>
         ) : null}
-
-        {/* ── Sección: App ─────────────────────────────────────────── */}
-        <View
-          style={{
-            paddingTop: 20,
-            paddingHorizontal: 20,
-            borderTopWidth: 1,
-            borderTopColor: colors.borderSubtle,
-            marginTop: 16,
-          }}
-        >
-          <SectionLabel title={t('drawer.app_section')} colors={colors} />
-          <DrawerItem
-            icon="people-outline"
-            label={t('drawer.invite_friends')}
-            onPress={() => navigate('/invite')}
-            colors={colors}
-          />
-          <DrawerItem
-            icon="help-circle-outline"
-            label={t('drawer.help_support')}
-            onPress={() => navigate('/support')}
-            colors={colors}
-          />
-          <DrawerItem
-            icon="information-circle-outline"
-            label={t('drawer.about')}
-            onPress={() => navigate('/about')}
-            colors={colors}
-          />
-          <DrawerItem
-            icon="shield-checkmark-outline"
-            label={t('drawer.privacy_policy')}
-            onPress={() => navigate('/privacy')}
-            colors={colors}
-          />
-          <DrawerItem
-            icon="document-text-outline"
-            label={t('drawer.terms_of_use')}
-            onPress={() => navigate('/terms')}
-            colors={colors}
-          />
-
-          {/* Language toggle — does NOT close the drawer; setLocale() only */}
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              paddingVertical: 14,
-              borderBottomWidth: 1,
-              borderBottomColor: colors.borderSubtle,
-              gap: 14,
-            }}
-          >
-            <Ionicons name="language-outline" size={20} color={colors.textSecondary} />
-            <Text style={{ fontFamily: Fonts.body, fontSize: 15, color: colors.textPrimary, flex: 1 }}>
-              {t('settings.language')}
-            </Text>
-            <View style={{ flexDirection: 'row', gap: 6 }}>
-              <TouchableOpacity
-                onPress={() => setLocale('en')}
-                activeOpacity={0.75}
-                style={{
-                  paddingHorizontal: 12,
-                  paddingVertical: 5,
-                  borderRadius: 6,
-                  backgroundColor: locale === 'en' ? colors.gold : colors.whiteOverlay10,
-                }}
-              >
-                <Text
-                  style={{
-                    fontFamily: Fonts.bodySemiBold,
-                    fontSize: 12,
-                    color: locale === 'en' ? colors.background : colors.textSecondary,
-                  }}
-                >
-                  EN
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                onPress={() => setLocale('es')}
-                activeOpacity={0.75}
-                style={{
-                  paddingHorizontal: 12,
-                  paddingVertical: 5,
-                  borderRadius: 6,
-                  backgroundColor: locale === 'es' ? colors.gold : colors.whiteOverlay10,
-                }}
-              >
-                <Text
-                  style={{
-                    fontFamily: Fonts.bodySemiBold,
-                    fontSize: 12,
-                    color: locale === 'es' ? colors.background : colors.textSecondary,
-                  }}
-                >
-                  ES
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-
-          {/* Theme toggle — does NOT close the drawer; setTheme() only */}
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              paddingVertical: 14,
-              borderBottomWidth: 1,
-              borderBottomColor: colors.borderSubtle,
-              gap: 14,
-            }}
-          >
-            <Ionicons
-              name={theme === 'dark' ? 'moon-outline' : 'sunny-outline'}
-              size={20}
-              color={colors.textSecondary}
-            />
-            <Text style={{ fontFamily: Fonts.body, fontSize: 15, color: colors.textPrimary, flex: 1 }}>
-              {t('settings.theme')}
-            </Text>
-            <View style={{ flexDirection: 'row', gap: 6 }}>
-              <TouchableOpacity
-                onPress={() => setTheme('dark')}
-                activeOpacity={0.75}
-                style={{
-                  paddingHorizontal: 12,
-                  paddingVertical: 5,
-                  borderRadius: 6,
-                  backgroundColor: theme === 'dark' ? colors.gold : colors.whiteOverlay10,
-                }}
-              >
-                <Text
-                  style={{
-                    fontFamily: Fonts.bodySemiBold,
-                    fontSize: 12,
-                    color: theme === 'dark' ? colors.background : colors.textSecondary,
-                  }}
-                >
-                  {t('settings.theme_dark')}
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                onPress={() => setTheme('light')}
-                activeOpacity={0.75}
-                style={{
-                  paddingHorizontal: 12,
-                  paddingVertical: 5,
-                  borderRadius: 6,
-                  backgroundColor: theme === 'light' ? colors.gold : colors.whiteOverlay10,
-                }}
-              >
-                <Text
-                  style={{
-                    fontFamily: Fonts.bodySemiBold,
-                    fontSize: 12,
-                    color: theme === 'light' ? colors.background : colors.textSecondary,
-                  }}
-                >
-                  {t('settings.theme_light')}
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-
-        {/* ── Log Out — standalone at bottom after divider ──────────── */}
-        <View
-          style={{
-            marginTop: 16,
-            paddingHorizontal: 20,
-            borderTopWidth: 1,
-            borderTopColor: colors.borderSubtle,
-            paddingTop: 8,
-          }}
-        >
-          <TouchableOpacity
-            onPress={handleSignOut}
-            activeOpacity={0.65}
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              paddingVertical: 14,
-              borderBottomWidth: 1,
-              borderBottomColor: colors.borderSubtle,
-              gap: 14,
-            }}
-          >
-            {signingOut ? (
-              <ActivityIndicator size="small" color={colors.textSecondary} style={{ width: 20 }} />
-            ) : (
-              <Ionicons name="log-out-outline" size={20} color={colors.textSecondary} />
-            )}
-            <Text style={{ fontFamily: Fonts.body, fontSize: 15, color: colors.textPrimary }}>
-              {t('drawer.log_out')}
-            </Text>
-          </TouchableOpacity>
-        </View>
       </ScrollView>
+
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          paddingLeft: 16,
+          paddingRight: 8,
+          paddingTop: 10,
+          paddingBottom: insets.bottom + 10,
+          borderTopWidth: 1,
+          borderTopColor: colors.borderSubtle,
+        }}
+      >
+        <TouchableOpacity
+          onPress={() => open('/profile')}
+          activeOpacity={0.6}
+          accessibilityRole="button"
+          accessibilityLabel={t('drawer.profile')}
+          style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 }}
+        >
+          <Avatar uri={profile?.avatar_url} name={name} size={38} />
+          <Text
+            numberOfLines={1}
+            style={{ flex: 1, fontFamily: Fonts.bodySemiBold, fontSize: 16, color: colors.textPrimary }}
+          >
+            {name}
+          </Text>
+        </TouchableOpacity>
+        <IconButton icon="settings-outline" label={t('drawer.settings')} onPress={() => open('/settings')} />
+      </View>
     </View>
   );
 }

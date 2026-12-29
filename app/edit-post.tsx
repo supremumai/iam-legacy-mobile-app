@@ -1,18 +1,6 @@
 import { useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  Image,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase';
@@ -20,7 +8,13 @@ import { fetchPostById } from '../lib/posts';
 import { pickAndUploadImage } from '../lib/upload';
 import { findFirstYouTubeVideoId } from '../lib/youtube';
 import { PostWithAuthor, Topic } from '../types/database';
+import ScreenHeader from '../components/ui/ScreenHeader';
+import BottomBar from '../components/ui/BottomBar';
+import Button from '../components/ui/Button';
+import { ChipRow } from '../components/ui/Chips';
+import { EmptyState } from '../components/ui/List';
 import { Fonts } from '../constants/fonts';
+import { pageWidth } from '../constants/layout';
 import { useColors } from '../contexts/ThemeContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import YouTubePreview from '../components/YouTubePreview';
@@ -133,7 +127,7 @@ export default function EditPostScreen() {
     try {
       const result = await pickAndUploadImage(user.id, 'posts', { aspect: [4, 3] });
       if ('error' in result) {
-        Alert.alert('Could not attach image', result.error);
+        Alert.alert(t('composer.could_not_attach_image'), result.error);
       } else if ('url' in result) {
         setImageUrl(result.url);
       }
@@ -160,7 +154,7 @@ export default function EditPostScreen() {
         .eq('id', post.id);
 
       if (error) {
-        Alert.alert('Could not update post', error.message);
+        Alert.alert(t('post.could_not_update'), error.message);
         return;
       }
 
@@ -168,8 +162,8 @@ export default function EditPostScreen() {
       router.back();
     } catch (e: unknown) {
       Alert.alert(
-        'Could not update post',
-        e instanceof Error ? e.message : 'Unknown error',
+        t('post.could_not_update'),
+        e instanceof Error ? e.message : t('common.unknown_error'),
       );
     } finally {
       setSubmitting(false);
@@ -177,106 +171,17 @@ export default function EditPostScreen() {
   };
 
   // ─── Top bar (shared across all states) ──────────────────────────────────
-  const topBar = (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        paddingTop: insets.top,
-        paddingHorizontal: 20,
-        paddingBottom: 12,
-      }}
-    >
-      <Pressable
-        onPress={() => router.back()}
-        hitSlop={8}
-        style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
-      >
-        <Ionicons name="chevron-back" size={26} color={colors.textPrimary} />
-      </Pressable>
-    </View>
-  );
+  const topBar = <ScreenHeader title={t('community.edit_post')} />;
 
-  // ─── Loading state ───────────────────────────────────────────────────────
-  if (loadingPost) {
+  if (loadingPost || loadError || unauthorized) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.background }}>
         {topBar}
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-          <ActivityIndicator color={colors.gold} size="large" />
-        </View>
-      </View>
-    );
-  }
-
-  // ─── Load error state ────────────────────────────────────────────────────
-  if (loadError) {
-    return (
-      <View style={{ flex: 1, backgroundColor: colors.background }}>
-        {topBar}
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 }}>
-          <Text
-            style={{
-              fontFamily: Fonts.bodySemiBold,
-              fontSize: 15,
-              color: colors.textPrimary,
-              textAlign: 'center',
-            }}
-          >
-            {loadError}
-          </Text>
-          <Pressable
-            onPress={() => router.back()}
-            style={({ pressed }) => ({
-              marginTop: 20,
-              backgroundColor: colors.gold,
-              borderRadius: 8,
-              paddingHorizontal: 24,
-              paddingVertical: 10,
-              opacity: pressed ? 0.8 : 1,
-            })}
-          >
-            <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 14, color: colors.background }}>
-              Go back
-            </Text>
-          </Pressable>
-        </View>
-      </View>
-    );
-  }
-
-  // ─── Unauthorized state ──────────────────────────────────────────────────
-  if (unauthorized) {
-    return (
-      <View style={{ flex: 1, backgroundColor: colors.background }}>
-        {topBar}
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 }}>
-          <Text
-            style={{
-              fontFamily: Fonts.bodySemiBold,
-              fontSize: 15,
-              color: colors.textPrimary,
-              textAlign: 'center',
-            }}
-          >
-            You don't have access to edit this post.
-          </Text>
-          <Pressable
-            onPress={() => router.back()}
-            style={({ pressed }) => ({
-              marginTop: 20,
-              backgroundColor: colors.gold,
-              borderRadius: 8,
-              paddingHorizontal: 24,
-              paddingVertical: 10,
-              opacity: pressed ? 0.8 : 1,
-            })}
-          >
-            <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 14, color: colors.background }}>
-              Go back
-            </Text>
-          </Pressable>
-        </View>
+        {loadingPost ? (
+          <ActivityIndicator color={colors.gold} size="large" style={{ marginTop: 64 }} />
+        ) : (
+          <EmptyState icon="document-outline" title={unauthorized ? t('post.no_edit_access') : loadError!} />
+        )}
       </View>
     );
   }
@@ -293,37 +198,14 @@ export default function EditPostScreen() {
           style={{ flex: 1 }}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: insets.bottom + 32 }}
+          contentContainerStyle={{ ...pageWidth, paddingHorizontal: 16, paddingBottom: insets.bottom + 32 }}
         >
-          {/* Header */}
-          <Text
-            style={{
-              fontFamily: Fonts.heading,
-              fontSize: 24,
-              color: colors.gold,
-              marginBottom: 24,
-            }}
-          >
-            Edit Post
-          </Text>
-
-          {/* Content textarea */}
-          <Text
-            style={{
-              fontFamily: Fonts.bodySemiBold,
-              fontSize: 13,
-              color: colors.textMuted,
-              marginBottom: 8,
-            }}
-          >
-            Content
-          </Text>
           <View
             style={{
               backgroundColor: colors.surface,
               borderWidth: 1,
               borderColor: colors.border,
-              borderRadius: 8,
+              borderRadius: 14,
               paddingHorizontal: 16,
               paddingVertical: 12,
             }}
@@ -331,14 +213,14 @@ export default function EditPostScreen() {
             <TextInput
               value={content}
               onChangeText={setContent}
-              placeholder="What's on your mind?"
+              placeholder={t('composer.post_placeholder')}
               placeholderTextColor={colors.textTertiary}
               multiline
               maxLength={POST_MAX}
               textAlignVertical="top"
               style={{
                 fontFamily: Fonts.body,
-                fontSize: 15,
+                fontSize: 16,
                 color: colors.textPrimary,
                 minHeight: 120,
               }}
@@ -349,7 +231,7 @@ export default function EditPostScreen() {
             <Text
               style={{
                 fontFamily: Fonts.body,
-                fontSize: 12,
+                fontSize: 13,
                 color: content.length > POST_MAX ? colors.error : content.length >= POST_MAX - 200 ? colors.gold : colors.textMuted,
                 textAlign: 'right',
                 marginTop: 4,
@@ -366,108 +248,24 @@ export default function EditPostScreen() {
 
           {/* Topic selector — horizontal pill row; "No Topic" resets to null */}
           {topics.length > 0 ? (
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              style={{ marginTop: 16 }}
-              contentContainerStyle={{ gap: 8 }}
-              keyboardShouldPersistTaps="handled"
-            >
-              {/* "No Topic" pill */}
-              <Pressable
-                onPress={() => setSelectedTopicId(null)}
-                style={{
-                  backgroundColor: selectedTopicId === null ? colors.gold : colors.surface,
-                  borderWidth: 1,
-                  borderColor: selectedTopicId === null ? colors.gold : colors.border,
-                  borderRadius: 100,
-                  paddingHorizontal: 12,
-                  paddingVertical: 6,
-                }}
-              >
-                {({ pressed }) => (
-                  <View style={{ opacity: pressed ? 0.7 : 1 }}>
-                    <Text
-                      style={{
-                        fontFamily: Fonts.bodySemiBold,
-                        fontSize: 12,
-                        color: selectedTopicId === null ? colors.background : colors.textPrimary,
-                      }}
-                    >
-                      No Topic
-                    </Text>
-                  </View>
-                )}
-              </Pressable>
-
-              {topics.map((t) => (
-                <Pressable
-                  key={t.id}
-                  onPress={() => setSelectedTopicId(t.id)}
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    backgroundColor: selectedTopicId === t.id ? colors.gold : colors.surface,
-                    borderWidth: 1,
-                    borderColor: selectedTopicId === t.id ? colors.gold : colors.border,
-                    borderRadius: 100,
-                    paddingHorizontal: 12,
-                    paddingVertical: 6,
-                    gap: 4,
-                  }}
-                >
-                  {({ pressed }) => (
-                    <View
-                      style={{
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        gap: 4,
-                        opacity: pressed ? 0.7 : 1,
-                      }}
-                    >
-                      {t.icon ? (
-                        <Ionicons
-                          name={t.icon as any}
-                          size={12}
-                          color={selectedTopicId === t.id ? colors.background : colors.gold}
-                        />
-                      ) : null}
-                      <Text
-                        style={{
-                          fontFamily: Fonts.bodySemiBold,
-                          fontSize: 12,
-                          color: selectedTopicId === t.id ? colors.background : colors.textPrimary,
-                        }}
-                      >
-                        {t.name}
-                      </Text>
-                    </View>
-                  )}
-                </Pressable>
-              ))}
-            </ScrollView>
+            <View style={{ marginTop: 16, marginHorizontal: -16 }}>
+              <ChipRow<string | null>
+                options={[
+                  { value: null, label: t('composer.no_topic') },
+                  ...topics.map((topic) => ({ value: topic.id as string | null, label: topic.name, icon: topic.icon })),
+                ]}
+                value={selectedTopicId}
+                onChange={setSelectedTopicId}
+              />
+            </View>
           ) : null}
 
-          {/* Image section */}
-          <Text
-            style={{
-              fontFamily: Fonts.bodySemiBold,
-              fontSize: 13,
-              color: colors.textMuted,
-              marginTop: 20,
-              marginBottom: 8,
-            }}
-          >
-            Photo
-          </Text>
-
-          {imageUrl ? (
-            // Image preview + change/remove controls
-            <View>
-              <View style={{ borderRadius: 8, overflow: 'hidden', position: 'relative' }}>
+          <View style={{ marginTop: 20, gap: 10 }}>
+            {imageUrl ? (
+              <View style={{ borderRadius: 14, overflow: 'hidden', position: 'relative' }}>
                 <Image
                   source={{ uri: imageUrl }}
-                  style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 8 }}
+                  style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 10 }}
                   resizeMode="cover"
                 />
                 {/* Upload-in-progress overlay */}
@@ -482,120 +280,39 @@ export default function EditPostScreen() {
                       alignItems: 'center',
                       justifyContent: 'center',
                       backgroundColor: colors.overlay,
-                      borderRadius: 8,
+                      borderRadius: 14,
                     }}
                   >
                     <ActivityIndicator color={colors.gold} size="large" />
                   </View>
                 )}
               </View>
-
-              <View style={{ flexDirection: 'row', marginTop: 10, gap: 16 }}>
-                <Pressable
-                  onPress={handlePickImage}
-                  disabled={uploadingImage}
-                  style={({ pressed }) => ({ opacity: pressed || uploadingImage ? 0.5 : 1 })}
-                >
-                  <Text
-                    style={{
-                      fontFamily: Fonts.bodySemiBold,
-                      fontSize: 13,
-                      color: colors.gold,
-                    }}
-                  >
-                    Change Photo
-                  </Text>
-                </Pressable>
-
-                <Pressable
+            ) : null}
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <Button
+                compact
+                variant="secondary"
+                icon="image-outline"
+                label={imageUrl ? t('post.change_photo') : t('composer.add_photo')}
+                onPress={handlePickImage}
+                busy={uploadingImage}
+              />
+              {imageUrl ? (
+                <Button
+                  compact
+                  variant="danger"
+                  icon="trash-outline"
+                  label={t('post.remove_photo')}
                   onPress={() => setImageUrl(null)}
                   disabled={uploadingImage}
-                  style={({ pressed }) => ({ opacity: pressed || uploadingImage ? 0.5 : 1 })}
-                >
-                  <Text
-                    style={{
-                      fontFamily: Fonts.bodySemiBold,
-                      fontSize: 13,
-                      color: colors.error,
-                    }}
-                  >
-                    Remove Photo
-                  </Text>
-                </Pressable>
-              </View>
+                />
+              ) : null}
             </View>
-          ) : (
-            // No image — "Add Photo" button
-            <View>
-              {uploadingImage ? (
-                <View style={{ alignItems: 'flex-start' }}>
-                  <ActivityIndicator color={colors.gold} size="small" />
-                </View>
-              ) : (
-                <Pressable
-                  onPress={handlePickImage}
-                  disabled={uploadingImage}
-                  style={({ pressed }) => ({
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 6,
-                    opacity: pressed ? 0.6 : 1,
-                  })}
-                >
-                  <Ionicons name="image-outline" size={20} color={colors.gold} />
-                  <Text
-                    style={{
-                      fontFamily: Fonts.bodySemiBold,
-                      fontSize: 13,
-                      color: colors.gold,
-                    }}
-                  >
-                    Add Photo
-                  </Text>
-                </Pressable>
-              )}
-            </View>
-          )}
-
-          {/* Save button */}
-          <Pressable
-            onPress={handleSave}
-            disabled={!canSave}
-            style={{
-              marginTop: 24,
-              marginBottom: 8,
-              backgroundColor: canSave ? colors.gold : colors.borderStrong,
-              borderRadius: 8,
-              paddingVertical: 14,
-              alignItems: 'center',
-            }}
-          >
-            {({ pressed }) =>
-              submitting ? (
-                <ActivityIndicator color={colors.background} size="small" />
-              ) : (
-                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                  <Ionicons
-                    name="checkmark"
-                    size={18}
-                    color={canSave ? colors.background : colors.bgDisabled}
-                    style={{ marginRight: 6, opacity: pressed && canSave ? 0.85 : 1 }}
-                  />
-                  <Text
-                    style={{
-                      fontFamily: Fonts.bodyBold,
-                      fontSize: 15,
-                      color: canSave ? colors.background : colors.bgDisabled,
-                      opacity: pressed && canSave ? 0.85 : 1,
-                    }}
-                  >
-                    Save Changes
-                  </Text>
-                </View>
-              )
-            }
-          </Pressable>
+          </View>
         </ScrollView>
+        <BottomBar>
+          <Button label={t('settings.save_changes')} onPress={handleSave} disabled={!canSave} busy={submitting} />
+        </BottomBar>
       </KeyboardAvoidingView>
     </View>
   );

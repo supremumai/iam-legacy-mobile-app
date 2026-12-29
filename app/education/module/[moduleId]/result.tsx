@@ -1,9 +1,13 @@
 import { useEffect } from 'react';
-import { BackHandler, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { BackHandler, ScrollView, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useLanguage } from '../../../../contexts/LanguageContext';
+import BottomBar from '../../../../components/ui/BottomBar';
+import Button from '../../../../components/ui/Button';
+import ScreenHeader from '../../../../components/ui/ScreenHeader';
 import { Fonts } from '../../../../constants/fonts';
+import { pageWidth } from '../../../../constants/layout';
 import { useColors } from '../../../../contexts/ThemeContext';
 import { QUIZ_PASS_THRESHOLD } from '../../../../lib/education';
 
@@ -54,12 +58,12 @@ export default function QuizResultScreen() {
     if (courseId) {
       router.replace(`/education/course/${courseId}` as any);
     } else {
-      router.replace('/(drawer)/(tabs)/education' as any);
+      router.dismissTo('/education' as any);
     }
   }
 
   function goToEducation() {
-    router.replace('/(drawer)/(tabs)/education' as any);
+    router.dismissTo('/education' as any);
   }
 
   function handleRetry() {
@@ -78,37 +82,29 @@ export default function QuizResultScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      {/* Back arrow — always visible, always safe */}
-      <TouchableOpacity
-        onPress={goToCourse}
-        activeOpacity={0.7}
-        style={{ paddingHorizontal: 20, paddingTop: 56, paddingBottom: 8 }}
-      >
-        <Ionicons name="arrow-back" size={24} color={colors.gold} />
-      </TouchableOpacity>
-
+      <ScreenHeader onBack={goToCourse} />
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: 28, paddingBottom: 56, alignItems: 'center' }}
+        contentContainerStyle={{ ...pageWidth, paddingHorizontal: 24, paddingBottom: 24, alignItems: 'center' }}
       >
         {/* Icon */}
         <View
           style={{
-            width: 96,
-            height: 96,
-            borderRadius: 48,
-            backgroundColor: didPass ? 'rgba(201,168,76,0.12)' : colors.surface,
+            width: 80,
+            height: 80,
+            borderRadius: 40,
+            backgroundColor: didPass ? colors.surfaceAlt : colors.surface,
             borderWidth: 1.5,
             borderColor: didPass ? colors.gold : colors.border,
             alignItems: 'center',
             justifyContent: 'center',
-            marginTop: 24,
-            marginBottom: 24,
+            marginTop: 12,
+            marginBottom: 18,
           }}
         >
           <Ionicons
             name={didPass ? 'trophy' : 'ribbon-outline'}
-            size={44}
+            size={36}
             color={didPass ? colors.gold : colors.textMuted}
           />
         </View>
@@ -133,7 +129,7 @@ export default function QuizResultScreen() {
           <Text
             style={{
               fontFamily: Fonts.body,
-              fontSize: 14,
+              fontSize: 15,
               color: colors.textMuted,
               textAlign: 'center',
               marginBottom: 20,
@@ -147,9 +143,9 @@ export default function QuizResultScreen() {
         {/* Big score % */}
         <Text
           style={{
-            fontFamily: Fonts.headingHeavy,
-            fontSize: 64,
-            lineHeight: 68,
+            fontFamily: Fonts.bodyBold,
+            fontSize: 56,
+            lineHeight: 64,
             color: didPass ? colors.gold : colors.textPrimary,
             textAlign: 'center',
             marginBottom: 4,
@@ -162,7 +158,7 @@ export default function QuizResultScreen() {
         <Text
           style={{
             fontFamily: Fonts.bodySemiBold,
-            fontSize: 15,
+            fontSize: 16,
             color: colors.textSecondary,
             textAlign: 'center',
             marginBottom: 20,
@@ -196,145 +192,42 @@ export default function QuizResultScreen() {
         <Text
           style={{
             fontFamily: Fonts.body,
-            fontSize: 12,
+            fontSize: 13,
             color: colors.textFaint,
             textAlign: 'center',
-            marginBottom: 32,
+            marginBottom: 20,
           }}
         >
           {t('education.attempt_label', { n: attemptNum })}
         </Text>
 
         {didPass ? (
-          // ── PASS STATE ────────────────────────────────────────────────
-          <>
-            {/* XP earned */}
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 6,
-                backgroundColor: 'rgba(201,168,76,0.12)',
-                borderRadius: 99,
-                paddingHorizontal: 16,
-                paddingVertical: 8,
-                marginBottom: 32,
-              }}
-            >
-              <Ionicons name="flash" size={14} color={colors.gold} />
-              <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 14, color: colors.gold }}>
-                {t('education.xp_earned', { xp: XP_AWARD })}
-              </Text>
-            </View>
-
-            {/* Primary: next module or back to education */}
-            <TouchableOpacity
-              onPress={hasNext ? handleNextModule : goToEducation}
-              activeOpacity={0.8}
-              style={{
-                backgroundColor: colors.gold,
-                borderRadius: 12,
-                paddingVertical: 16,
-                alignSelf: 'stretch',
-                alignItems: 'center',
-                marginBottom: 12,
-              }}
-            >
-              <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 16, color: colors.background }}>
-                {hasNext ? t('education.next_module') : t('education.back_to_education')}
-              </Text>
-            </TouchableOpacity>
-
-            {/* Secondary: back to course */}
-            <TouchableOpacity
-              onPress={goToCourse}
-              activeOpacity={0.7}
-              style={{
-                borderRadius: 12,
-                borderWidth: 1.5,
-                borderColor: colors.border,
-                paddingVertical: 14,
-                alignSelf: 'stretch',
-                alignItems: 'center',
-              }}
-            >
-              <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 15, color: colors.textSecondary }}>
-                {t('education.back_to_course')}
-              </Text>
-            </TouchableOpacity>
-          </>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.surfaceAlt, borderRadius: 99, paddingHorizontal: 16, paddingVertical: 8 }}>
+            <Ionicons name="flash" size={16} color={colors.gold} />
+            <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 15, color: colors.gold }}>
+              {t('education.xp_earned', { xp: XP_AWARD })}
+            </Text>
+          </View>
         ) : (
-          // ── NOT-PASSED STATE ──────────────────────────────────────────
-          <>
-            {/* Encouraging hint */}
-            <View
-              style={{
-                backgroundColor: colors.surface,
-                borderRadius: 12,
-                padding: 16,
-                marginBottom: 32,
-                alignSelf: 'stretch',
-              }}
-            >
-              <Text
-                style={{
-                  fontFamily: Fonts.body,
-                  fontSize: 14,
-                  color: colors.textMuted,
-                  textAlign: 'center',
-                  lineHeight: 20,
-                }}
-              >
-                {t('education.mastery_hint', { pct: thresholdPct })}
-              </Text>
-            </View>
-
-            {/* Primary: retry */}
-            <TouchableOpacity
-              onPress={handleRetry}
-              activeOpacity={0.8}
-              style={{
-                backgroundColor: colors.gold,
-                borderRadius: 12,
-                paddingVertical: 16,
-                alignSelf: 'stretch',
-                alignItems: 'center',
-                marginBottom: 12,
-              }}
-            >
-              <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 16, color: colors.background }}>
-                {t('education.retry_quiz')}
-              </Text>
-            </TouchableOpacity>
-
-            {/* Secondary: rewatch video */}
-            <TouchableOpacity
-              onPress={handleRewatchVideo}
-              activeOpacity={0.7}
-              style={{
-                borderRadius: 12,
-                borderWidth: 1.5,
-                borderColor: colors.border,
-                paddingVertical: 14,
-                alignSelf: 'stretch',
-                alignItems: 'center',
-                marginBottom: 20,
-              }}
-            >
-              <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 15, color: colors.textSecondary }}>
-                {t('education.rewatch_video')}
-              </Text>
-            </TouchableOpacity>
-
-            {/* Tertiary text link: back to course */}
-            <TouchableOpacity onPress={goToCourse} activeOpacity={0.6}>
-              <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 14, color: colors.textFaint }}>
-                {t('education.back_to_course')}
-              </Text>
-            </TouchableOpacity>
-          </>
+          <Text style={{ fontFamily: Fonts.body, fontSize: 15, lineHeight: 23, color: colors.textSecondary, textAlign: 'center' }}>
+            {t('education.mastery_hint', { pct: thresholdPct })}
+          </Text>
         )}
       </ScrollView>
+      <BottomBar>
+        {didPass ? (
+          <Button
+            label={hasNext ? t('education.next_module') : t('education.back_to_education')}
+            onPress={hasNext ? handleNextModule : goToEducation}
+          />
+        ) : (
+          <>
+            <Button label={t('education.retry_quiz')} onPress={handleRetry} />
+            <Button label={t('education.rewatch_video')} variant="secondary" onPress={handleRewatchVideo} />
+          </>
+        )}
+        <Button label={t('education.back_to_course')} variant="secondary" onPress={goToCourse} />
+      </BottomBar>
     </View>
   );
 }

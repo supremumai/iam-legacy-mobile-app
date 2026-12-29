@@ -1,17 +1,5 @@
-﻿import { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  FlatList,
-  Image,
-  Linking,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, Alert, Image, RefreshControl, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -21,10 +9,16 @@ import { excludeBlocked } from '../lib/moderation';
 import { useLanguage } from '../contexts/LanguageContext';
 import { supabase } from '../lib/supabase';
 import { toggleSave } from '../lib/saves';
-import { HomeEventCard, HomePostCard as FullHomePostCard, HomeResourceCard } from '../lib/home';
-import { formatMonthDayLabel } from '../lib/dateFormat';
-import { findFirstYouTubeVideoId, youTubeThumbnailUrl, youTubeWatchUrl } from '../lib/youtube';
+import { HomeEventCard, HomePostCard as FullHomePostCard } from '../lib/home';
+import { formatEventWhen } from '../lib/dateFormat';
+import { findFirstYouTubeVideoId, youTubeThumbnailUrl } from '../lib/youtube';
+import ScreenHeader from '../components/ui/ScreenHeader';
+import { formatRelativeTime } from '../lib/time';
+import { plainMentions } from '../components/MentionText';
+import IconButton, { type IoniconName } from '../components/ui/IconButton';
+import { EmptyState, SectionTitle } from '../components/ui/List';
 import { Fonts } from '../constants/fonts';
+import { GUTTER, pageWidth } from '../constants/layout';
 import { useColors } from '../contexts/ThemeContext';
 
 // This screen only loads the fields it shows.
@@ -45,347 +39,62 @@ function resolveDisplayName(profilesRaw: unknown, legacyFallback: string): strin
   return legacyFallback;
 }
 
-// ─── Carousel layout helpers ──────────────────────────────────────────────────
-
-function SectionTitle({ children }: { children: string }) {
-  const colors = useColors();
-  return (
-    <Text
-      style={{
-        fontFamily: Fonts.heading,
-        fontSize: 18,
-        color: colors.gold,
-        paddingHorizontal: 20,
-        marginTop: 28,
-        marginBottom: 12,
-      }}
-    >
-      {children}
-    </Text>
-  );
-}
-
-function CardSeparator() {
-  return <View style={{ width: 12 }} />;
-}
-
-// ─── Card sub-components (200px, same chrome as Home carousels) ───────────────
-// Each card splits into:
-//   • Upper Pressable  — navigates on tap
-//   • Lower bar        — bookmark icon (+ registration badge for events)
-//     These two are siblings inside a View so tapping the lower bar
-//     never triggers navigation.
-
-function SavedEventCard({
-  item,
-  onUnsave,
+function SavedRow({
+  title,
+  detail,
+  imageUrl,
+  icon,
   onPress,
-}: {
-  item: HomeEventCard;
-  onUnsave: () => void;
-  onPress: () => void;
-}) {
-  const { t, locale } = useLanguage();
-  const colors = useColors();
-  const dateLabel = item.event_date
-    ? formatMonthDayLabel(new Date(item.event_date), locale)
-    : null;
-  const locationLine = item.is_online ? t('home.online') : item.location ?? null;
-
-  return (
-    <View
-      style={{
-        width: 200,
-        borderRadius: 12,
-        backgroundColor: colors.surface,
-        borderWidth: 1,
-        borderColor: colors.border,
-        overflow: 'hidden',
-      }}
-    >
-      {/* Tappable area — navigates to Events tab */}
-      <Pressable onPress={onPress}>
-        {({ pressed }) => (
-          <View style={{ opacity: pressed ? 0.8 : 1 }}>
-            {/* Media */}
-            <View style={{ width: '100%', height: 110 }}>
-              {item.image_url ? (
-                <Image
-                  source={{ uri: item.image_url }}
-                  style={{ width: '100%', height: 110 }}
-                  resizeMode="cover"
-                />
-              ) : (
-                <View
-                  style={{
-                    width: '100%',
-                    height: 110,
-                    backgroundColor: colors.warningBg,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <Ionicons name="calendar-outline" size={28} color={colors.warning} />
-                </View>
-              )}
-            </View>
-
-            {/* Body */}
-            <View style={{ padding: 12 }}>
-              {dateLabel ? (
-                <Text
-                  style={{
-                    fontFamily: Fonts.bodyBold,
-                    fontSize: 11,
-                    color: colors.warning,
-                    textTransform: 'uppercase',
-                    letterSpacing: 0.6,
-                  }}
-                >
-                  {dateLabel}
-                </Text>
-              ) : null}
-              <Text
-                style={{
-                  fontFamily: Fonts.bodySemiBold,
-                  fontSize: 14,
-                  color: colors.textPrimary,
-                  marginTop: 4,
-                }}
-                numberOfLines={2}
-              >
-                {item.title ?? t('home.untitled_event')}
-              </Text>
-              {locationLine ? (
-                <Text
-                  style={{
-                    fontFamily: Fonts.body,
-                    fontSize: 12,
-                    color: colors.textTertiary,
-                    marginTop: 3,
-                  }}
-                  numberOfLines={1}
-                >
-                  {locationLine}
-                </Text>
-              ) : null}
-            </View>
-          </View>
-        )}
-      </Pressable>
-
-      {/* Lower bar: bookmark only (right-aligned) */}
-      <View style={{ alignItems: 'flex-end', paddingHorizontal: 12, paddingBottom: 10 }}>
-        <TouchableOpacity onPress={onUnsave} activeOpacity={0.7} hitSlop={8}>
-          <Ionicons name="bookmark" size={16} color={colors.gold} />
-        </TouchableOpacity>
-      </View>
-    </View>
-  );
-}
-
-function SavedPostCard({
-  item,
   onUnsave,
-  onPress,
 }: {
-  item: HomePostCard;
-  onUnsave: () => void;
+  title: string;
+  detail?: string | null;
+  imageUrl?: string | null;
+  icon: IoniconName;
   onPress: () => void;
+  onUnsave: () => void;
 }) {
+  const colors = useColors();
   const { t } = useLanguage();
-  const colors = useColors();
-  const videoId = item.image_url ? null : findFirstYouTubeVideoId(item.content);
-  const thumbUri = item.image_url
-    ? item.image_url
-    : videoId
-    ? youTubeThumbnailUrl(videoId)
-    : null;
-
   return (
-    <View
-      style={{
-        width: 200,
-        borderRadius: 12,
-        backgroundColor: colors.surface,
-        borderWidth: 1,
-        borderColor: colors.border,
-        overflow: 'hidden',
-      }}
-    >
-      {/* Tappable area — navigates to post detail */}
-      <Pressable onPress={onPress}>
-        {({ pressed }) => (
-          <View style={{ opacity: pressed ? 0.8 : 1 }}>
-            {/* Media */}
-            <View style={{ width: '100%', height: 110 }}>
-              {thumbUri ? (
-                <Image
-                  source={{ uri: thumbUri }}
-                  style={{ width: '100%', height: 110 }}
-                  resizeMode="cover"
-                />
-              ) : (
-                <View
-                  style={{
-                    width: '100%',
-                    height: 110,
-                    backgroundColor: colors.successBg,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <Ionicons name="chatbubble-outline" size={28} color={colors.success} />
-                </View>
-              )}
-            </View>
-
-            {/* Body */}
-            <View style={{ padding: 12 }}>
-              <Text
-                style={{
-                  fontFamily: Fonts.bodyBold,
-                  fontSize: 10,
-                  color: colors.success,
-                  textTransform: 'uppercase',
-                  letterSpacing: 0.6,
-                }}
-              >
-                {t('home.community_badge')}
-              </Text>
-              <Text
-                style={{
-                  fontFamily: Fonts.bodySemiBold,
-                  fontSize: 13,
-                  color: colors.textPrimary,
-                  marginTop: 3,
-                }}
-                numberOfLines={1}
-              >
-                {item.authorName}
-              </Text>
-              <Text
-                style={{
-                  fontFamily: Fonts.body,
-                  fontSize: 12,
-                  color: colors.textTertiary,
-                  marginTop: 3,
-                }}
-                numberOfLines={2}
-              >
-                {item.content}
-              </Text>
-            </View>
+    <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: GUTTER, paddingRight: 6 }}>
+      <TouchableOpacity
+        onPress={onPress}
+        activeOpacity={0.6}
+        accessibilityRole="button"
+        style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 }}
+      >
+        {imageUrl ? (
+          <Image source={{ uri: imageUrl }} style={{ width: 64, height: 64, borderRadius: 12, backgroundColor: colors.surface }} />
+        ) : (
+          <View
+            style={{
+              width: 64,
+              height: 64,
+              borderRadius: 12,
+              backgroundColor: colors.surface,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Ionicons name={icon} size={24} color={colors.textMuted} />
           </View>
         )}
-      </Pressable>
-
-      {/* Lower bar: bookmark only (right-aligned) */}
-      <View style={{ alignItems: 'flex-end', paddingHorizontal: 12, paddingBottom: 10 }}>
-        <TouchableOpacity onPress={onUnsave} activeOpacity={0.7} hitSlop={8}>
-          <Ionicons name="bookmark" size={16} color={colors.gold} />
-        </TouchableOpacity>
-      </View>
-    </View>
-  );
-}
-
-function SavedResourceCard({
-  item,
-  onUnsave,
-  onPress,
-}: {
-  item: HomeResourceCard;
-  onUnsave: () => void;
-  onPress: () => void;
-}) {
-  const { t } = useLanguage();
-  const colors = useColors();
-  const thumbUri = item.thumbnail_url ?? youTubeThumbnailUrl(item.youtube_video_id);
-
-  return (
-    <View
-      style={{
-        width: 200,
-        borderRadius: 12,
-        backgroundColor: colors.surface,
-        borderWidth: 1,
-        borderColor: colors.border,
-        overflow: 'hidden',
-      }}
-    >
-      {/* Tappable area — opens YouTube */}
-      <Pressable onPress={onPress}>
-        {({ pressed }) => (
-          <View style={{ opacity: pressed ? 0.8 : 1 }}>
-            {/* Media with play overlay */}
-            <View style={{ width: '100%', height: 110 }}>
-              <Image
-                source={{ uri: thumbUri }}
-                style={{ width: '100%', height: 110 }}
-                resizeMode="cover"
-              />
-              <View
-                style={{
-                  position: 'absolute',
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <View
-                  style={{
-                    width: 36,
-                    height: 36,
-                    borderRadius: 18,
-                    backgroundColor: colors.overlay,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <Ionicons name="play" size={16} color={colors.textPrimary} />
-                </View>
-              </View>
-            </View>
-
-            {/* Body */}
-            <View style={{ padding: 12 }}>
-              <Text
-                style={{
-                  fontFamily: Fonts.bodyBold,
-                  fontSize: 10,
-                  color: colors.gold,
-                  textTransform: 'uppercase',
-                  letterSpacing: 0.6,
-                }}
-              >
-                {t('home.education_badge')}
-              </Text>
-              <Text
-                style={{
-                  fontFamily: Fonts.bodySemiBold,
-                  fontSize: 13,
-                  color: colors.textPrimary,
-                  marginTop: 3,
-                }}
-                numberOfLines={2}
-              >
-                {item.title}
-              </Text>
-            </View>
-          </View>
-        )}
-      </Pressable>
-
-      {/* Lower bar: bookmark only (right-aligned) */}
-      <View style={{ alignItems: 'flex-end', paddingHorizontal: 12, paddingBottom: 10 }}>
-        <TouchableOpacity onPress={onUnsave} activeOpacity={0.7} hitSlop={8}>
-          <Ionicons name="bookmark" size={16} color={colors.gold} />
-        </TouchableOpacity>
-      </View>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text
+            numberOfLines={2}
+            style={{ fontFamily: Fonts.bodySemiBold, fontSize: 15, lineHeight: 21, color: colors.textPrimary }}
+          >
+            {title}
+          </Text>
+          {detail ? (
+            <Text numberOfLines={1} style={{ fontFamily: Fonts.body, fontSize: 14, color: colors.textMuted }}>
+              {detail}
+            </Text>
+          ) : null}
+        </View>
+      </TouchableOpacity>
+      <IconButton icon="bookmark" label={t('saved.remove')} onPress={onUnsave} color={colors.gold} size={20} />
     </View>
   );
 }
@@ -397,13 +106,12 @@ export default function SavedScreen() {
   const router = useRouter();
   const { user } = useAuth();
 
-  const { t } = useLanguage();
+  const { t, locale } = useLanguage();
   const colors = useColors();
   const { blockedIds, blockedKey, loaded: blocksLoaded } = useBlocks();
 
   const [events, setEvents] = useState<HomeEventCard[]>([]);
   const [posts, setPosts] = useState<HomePostCard[]>([]);
-  const [resources, setResources] = useState<HomeResourceCard[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -431,15 +139,12 @@ export default function SavedScreen() {
       const postIds = rows
         .filter((r) => r.saveable_type === 'post')
         .map((r) => r.saveable_id);
-      const resourceIds = rows
-        .filter((r) => r.saveable_type === 'resource')
-        .map((r) => r.saveable_id);
 
       // Sentinel for empty groups — avoids unnecessary queries
       const noData = { data: [] as any[], error: null };
 
       // Step 2: bulk fetch objects, all in parallel
-      const [eventsResult, postsResult, resourcesResult] = await Promise.all([
+      const [eventsResult, postsResult] = await Promise.all([
         eventIds.length > 0
           ? supabase
               .from('events')
@@ -456,7 +161,6 @@ export default function SavedScreen() {
               blockedIds,
             )
           : Promise.resolve(noData),
-        Promise.resolve(noData),
       ]);
 
       setEvents((eventsResult.data ?? []) as HomeEventCard[]);
@@ -470,7 +174,6 @@ export default function SavedScreen() {
           authorName: resolveDisplayName(row.profiles, t('profile.legacy_member_fallback')),
         })),
       );
-      setResources((resourcesResult.data ?? []) as HomeResourceCard[]);
     } catch (e) {
       console.warn('[Saved] fetchData threw:', e);
       // Partial display is better than wiping state on error; leave existing lists
@@ -514,195 +217,57 @@ export default function SavedScreen() {
     }
   };
 
-  const handleUnsaveResource = async (resource: HomeResourceCard) => {
-    if (!user?.id) return;
-    setResources((prev) => prev.filter((r) => r.id !== resource.id));
-    try {
-      await toggleSave('resource', resource.id, user.id, true);
-    } catch (e: unknown) {
-      setResources((prev) => [...prev, resource]);
-      Alert.alert(t('saved.could_not_remove'), e instanceof Error ? e.message : t('common.unknown_error'));
-    }
-  };
-
   const visiblePosts = useMemo(
     () => (blockedIds.size > 0 ? posts.filter((p) => !(p.authorId && blockedIds.has(p.authorId))) : posts),
     [posts, blockedIds],
   );
-  const hasAnySaved = events.length > 0 || visiblePosts.length > 0 || resources.length > 0;
+  const hasAnySaved = events.length > 0 || visiblePosts.length > 0;
 
-  // ── Shared header bar ─────────────────────────────────────────────────────
-  const headerBar = (
-    <View
-      style={{
-        paddingTop: insets.top + 4,
-        paddingHorizontal: 20,
-        paddingBottom: 6,
-        flexDirection: 'row',
-        alignItems: 'center',
-      }}
-    >
-      <Pressable onPress={() => router.back()} hitSlop={8} style={{ padding: 4 }}>
-        {({ pressed }) => (
-          <View style={{ opacity: pressed ? 0.6 : 1 }}>
-            <Ionicons name="chevron-back" size={26} color={colors.textPrimary} />
-          </View>
-        )}
-      </Pressable>
-      <Text
-        style={{
-          fontFamily: Fonts.heading,
-          fontSize: 20,
-          color: colors.gold,
-          marginLeft: 6,
-        }}
-      >
-        {t('saved.title')}
-      </Text>
-    </View>
-  );
-
-  // ── Loading state ─────────────────────────────────────────────────────────
-  if (loading) {
-    return (
-      <View style={{ flex: 1, backgroundColor: colors.background }}>
-        {headerBar}
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-          <ActivityIndicator color={colors.gold} size="large" />
-        </View>
-      </View>
-    );
-  }
-
-  // ── Empty state ───────────────────────────────────────────────────────────
-  if (!hasAnySaved) {
-    return (
-      <View style={{ flex: 1, backgroundColor: colors.background }}>
-        {headerBar}
-        <View
-          style={{
-            flex: 1,
-            alignItems: 'center',
-            justifyContent: 'center',
-            paddingHorizontal: 32,
-          }}
-        >
-          <Ionicons name="bookmark-outline" size={52} color={colors.borderStrong} />
-          <Text
-            style={{
-              fontFamily: Fonts.bodySemiBold,
-              fontSize: 17,
-              color: colors.textPrimary,
-              marginTop: 18,
-              textAlign: 'center',
-            }}
-          >
-            {t('saved.empty_title')}
-          </Text>
-          <Text
-            style={{
-              fontFamily: Fonts.body,
-              fontSize: 14,
-              color: colors.textMuted,
-              marginTop: 8,
-              textAlign: 'center',
-              lineHeight: 21,
-            }}
-          >
-            {t('saved.empty_body')}
-          </Text>
-        </View>
-      </View>
-    );
-  }
-
-  // ── Main: 3 conditional carousels ─────────────────────────────────────────
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      {headerBar}
-      <ScrollView
-        style={{ flex: 1 }}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: 40 }}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={handleRefresh}
-            tintColor={colors.gold}
-            colors={[colors.gold]}
-          />
-        }
-      >
-        {/* SECTION 1 — Events (hidden when empty) */}
-        {events.length > 0 ? (
-          <>
-            <SectionTitle>{t('saved.section_events')}</SectionTitle>
-            <FlatList<HomeEventCard>
-              horizontal
-              data={events}
-              keyExtractor={(item) => item.id}
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ paddingHorizontal: 20 }}
-              ItemSeparatorComponent={CardSeparator}
-              renderItem={({ item }) => (
-                <SavedEventCard
-                  item={item}
-                  onUnsave={() => handleUnsaveEvent(item)}
-                  onPress={() => router.push('/events' as any)}
-                />
-              )}
+      <ScreenHeader title={t('saved.title')} />
+      {loading ? (
+        <ActivityIndicator color={colors.gold} size="large" style={{ marginTop: 64 }} />
+      ) : (
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{ ...pageWidth, paddingBottom: insets.bottom + 24 }}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={colors.gold} colors={[colors.gold]} />
+          }
+        >
+          {!hasAnySaved ? (
+            <EmptyState icon="bookmark-outline" title={t('saved.empty_title')} body={t('saved.empty_body')} />
+          ) : null}
+          {events.length > 0 ? <SectionTitle title={t('saved.section_events')} /> : null}
+          {events.map((item) => (
+            <SavedRow
+              key={item.id}
+              icon="calendar-outline"
+              imageUrl={item.image_url}
+              title={item.title ?? t('home.untitled_event')}
+              detail={item.event_date ? formatEventWhen(item.event_date, locale) : null}
+              onPress={() => router.push(`/event/${item.id}` as any)}
+              onUnsave={() => handleUnsaveEvent(item)}
             />
-          </>
-        ) : null}
-
-        {/* SECTION 2 — From the Community (hidden when empty) */}
-        {visiblePosts.length > 0 ? (
-          <>
-            <SectionTitle>{t('home.from_the_community')}</SectionTitle>
-            <FlatList<HomePostCard>
-              horizontal
-              data={visiblePosts}
-              keyExtractor={(item) => item.id}
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ paddingHorizontal: 20 }}
-              ItemSeparatorComponent={CardSeparator}
-              renderItem={({ item }) => (
-                <SavedPostCard
-                  item={item}
-                  onUnsave={() => handleUnsavePost(item)}
-                  onPress={() => router.push(`/post?id=${item.id}` as any)}
-                />
-              )}
-            />
-          </>
-        ) : null}
-
-        {/* SECTION 3 — Education (hidden when empty) */}
-        {resources.length > 0 ? (
-          <>
-            <SectionTitle>{t('saved.section_education')}</SectionTitle>
-            <FlatList<HomeResourceCard>
-              horizontal
-              data={resources}
-              keyExtractor={(item) => item.id}
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ paddingHorizontal: 20 }}
-              ItemSeparatorComponent={CardSeparator}
-              renderItem={({ item }) => (
-                <SavedResourceCard
-                  item={item}
-                  onUnsave={() => handleUnsaveResource(item)}
-                  onPress={() => {
-                    Linking.openURL(youTubeWatchUrl(item.youtube_video_id)).catch(() => {
-                      Alert.alert(t('saved.could_not_open_video'));
-                    });
-                  }}
-                />
-              )}
-            />
-          </>
-        ) : null}
-      </ScrollView>
+          ))}
+          {visiblePosts.length > 0 ? <SectionTitle title={t('saved.section_posts')} /> : null}
+          {visiblePosts.map((item) => {
+            const videoId = item.image_url ? null : findFirstYouTubeVideoId(item.content);
+            return (
+              <SavedRow
+                key={item.id}
+                icon="chatbubble-outline"
+                imageUrl={item.image_url ?? (videoId ? youTubeThumbnailUrl(videoId) : null)}
+                title={plainMentions(item.content)}
+                detail={`${item.authorName} · ${formatRelativeTime(item.created_at, locale)}`}
+                onPress={() => router.push(`/post?id=${item.id}` as any)}
+                onUnsave={() => handleUnsavePost(item)}
+              />
+            );
+          })}
+        </ScrollView>
+      )}
     </View>
   );
 }
