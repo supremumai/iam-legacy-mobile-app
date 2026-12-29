@@ -1,4 +1,4 @@
-﻿import {
+import {
   View,
   Text,
   TextInput,
@@ -12,6 +12,8 @@
 } from 'react-native';
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
+import IconButton from '../../components/ui/IconButton';
+import { HEADER_HEIGHT } from '../../constants/layout';
 import { useColors } from '../../contexts/ThemeContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { PASSWORD_RESET_URL } from '../../lib/recoveryLink';
@@ -40,7 +42,7 @@ export default function SignInScreen() {
     setError('');
 
     if (!email.trim() || !password) {
-      setError('Email and password are required.');
+      setError(t('auth.email_password_required'));
       return;
     }
 
@@ -59,7 +61,7 @@ export default function SignInScreen() {
 
   async function handleForgotPassword() {
     if (!email.trim()) {
-      setError('Enter your email address above, then tap Forgot Password.');
+      setError(t('auth.enter_email_first'));
       return;
     }
     setLoading(true);
@@ -81,11 +83,8 @@ export default function SignInScreen() {
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
-        {/* Header */}
         <View style={styles.header}>
-          <TouchableOpacity onPress={() => router.back()} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
-            <Text style={styles.backArrow}>←</Text>
-          </TouchableOpacity>
+          <IconButton icon="chevron-back" label={t('common.back')} onPress={() => router.back()} filled />
         </View>
 
         <ScrollView
@@ -95,15 +94,15 @@ export default function SignInScreen() {
           showsVerticalScrollIndicator={false}
         >
           {/* Title */}
-          <Text style={styles.title}>Welcome Back</Text>
-          <Text style={styles.subtitle}>Sign in to your account</Text>
+          <Text style={styles.title}>{t('auth.welcome_back')}</Text>
+          <Text style={styles.subtitle}>{t('auth.sign_in_subtitle')}</Text>
 
           <View style={styles.form}>
             {/* Email */}
-            <Text style={styles.label}>Email</Text>
+            <Text style={styles.label}>{t('auth.email')}</Text>
             <TextInput
               style={[styles.input, { borderColor: fieldBorder('email') }]}
-              placeholder="Email Address"
+              placeholder={t('auth.email_placeholder')}
               placeholderTextColor={colors.textFaint}
               value={email}
               onChangeText={setEmail}
@@ -116,10 +115,10 @@ export default function SignInScreen() {
             />
 
             {/* Password */}
-            <Text style={styles.label}>Password</Text>
+            <Text style={styles.label}>{t('auth.password')}</Text>
             <TextInput
               style={[styles.input, { borderColor: fieldBorder('password') }]}
-              placeholder="Password"
+              placeholder={t('auth.password')}
               placeholderTextColor={colors.textFaint}
               value={password}
               onChangeText={setPassword}
@@ -135,13 +134,13 @@ export default function SignInScreen() {
               onPress={handleForgotPassword}
               style={styles.forgotContainer}
             >
-              <Text style={styles.forgotText}>Forgot Password?</Text>
+              <Text style={styles.forgotText}>{t('auth.forgot_password')}</Text>
             </TouchableOpacity>
 
             {/* Reset sent confirmation */}
             {resetSent && (
               <Text style={styles.successText}>
-                Password reset email sent. Check your inbox.
+                {t('auth.reset_sent')}
               </Text>
             )}
 
@@ -158,7 +157,7 @@ export default function SignInScreen() {
               {loading ? (
                 <ActivityIndicator color={colors.background} />
               ) : (
-                <Text style={styles.submitButtonText}>Sign In</Text>
+                <Text style={styles.submitButtonText}>{t('auth.sign_in')}</Text>
               )}
             </TouchableOpacity>
 
@@ -181,8 +180,8 @@ export default function SignInScreen() {
               onPress={() => router.replace('/(auth)/sign-up')}
             >
               <Text style={styles.footerText}>
-                Don't have an account?{' '}
-                <Text style={styles.footerLinkText}>Get Started</Text>
+                {t('auth.no_account')}{' '}
+                <Text style={styles.footerLinkText}>{t('auth.get_started')}</Text>
               </Text>
             </TouchableOpacity>
           </View>
@@ -202,15 +201,14 @@ function createStyles(colors: ReturnType<typeof useColors>) {
     flex: 1,
   },
   header: {
-    paddingHorizontal: 24,
-    paddingTop: 12,
-    paddingBottom: 8,
-  },
-  backArrow: {
-    fontSize: 24,
-    color: colors.textPrimary,
+    height: HEADER_HEIGHT,
+    justifyContent: 'center',
+    paddingHorizontal: 10,
   },
   scrollContent: {
+    width: '100%',
+    maxWidth: 480,
+    alignSelf: 'center',
     paddingHorizontal: 24,
     paddingBottom: 48,
   },
@@ -222,7 +220,7 @@ function createStyles(colors: ReturnType<typeof useColors>) {
   },
   subtitle: {
     fontFamily: 'Inter_400Regular',
-    fontSize: 14,
+    fontSize: 15,
     color: colors.textSecondary,
     marginTop: 4,
     marginBottom: 32,
@@ -232,19 +230,19 @@ function createStyles(colors: ReturnType<typeof useColors>) {
   },
   label: {
     fontFamily: 'Inter_600SemiBold',
-    fontSize: 13,
+    fontSize: 14,
     color: colors.textMuted,
     marginBottom: 6,
   },
   input: {
     backgroundColor: colors.surface,
     borderWidth: 1,
-    borderRadius: 8,
+    borderRadius: 14,
     paddingHorizontal: 16,
     paddingVertical: 16,
     color: colors.textPrimary,
     fontFamily: 'Inter_400Regular',
-    fontSize: 15,
+    fontSize: 16,
     marginBottom: 20,
   },
   forgotContainer: {
@@ -254,24 +252,24 @@ function createStyles(colors: ReturnType<typeof useColors>) {
   },
   forgotText: {
     fontFamily: 'Inter_400Regular',
-    fontSize: 13,
+    fontSize: 14,
     color: colors.textMuted,
   },
   errorText: {
     fontFamily: 'Inter_400Regular',
-    fontSize: 14,
+    fontSize: 15,
     color: colors.error,
     marginBottom: 12,
   },
   successText: {
     fontFamily: 'Inter_400Regular',
-    fontSize: 14,
+    fontSize: 15,
     color: colors.gold,
     marginBottom: 12,
   },
   submitButton: {
     backgroundColor: colors.gold,
-    borderRadius: 8,
+    borderRadius: 14,
     paddingVertical: 16,
     alignItems: 'center',
     marginTop: 6,
@@ -284,8 +282,8 @@ function createStyles(colors: ReturnType<typeof useColors>) {
   },
   termsText: {
     fontFamily: 'Inter_400Regular',
-    fontSize: 12,
-    lineHeight: 18,
+    fontSize: 13,
+    lineHeight: 20,
     color: colors.textMuted,
     textAlign: 'center',
     marginTop: 16,
@@ -300,7 +298,7 @@ function createStyles(colors: ReturnType<typeof useColors>) {
   },
   footerText: {
     fontFamily: 'Inter_400Regular',
-    fontSize: 14,
+    fontSize: 15,
     color: colors.textMuted,
   },
   footerLinkText: {

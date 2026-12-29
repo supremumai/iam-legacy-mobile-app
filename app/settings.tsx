@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   Modal,
   ScrollView,
@@ -13,76 +12,28 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useAuth } from '../contexts/AuthContext';
-import { useColors } from '../contexts/ThemeContext';
+import { useColors, useTheme } from '../contexts/ThemeContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useIsAdmin } from '../hooks/useIsAdmin';
 import { useEducationPreview } from '../contexts/EducationPreviewContext';
 import { Fonts } from '../constants/fonts';
+import { pageWidth } from '../constants/layout';
+import { Segmented } from '../components/ui/Chips';
+import { ListGroup, ListRow } from '../components/ui/List';
+import ScreenHeader from '../components/ui/ScreenHeader';
 import { deleteMyAccount } from '../lib/account';
 
-// ─── Sub-components ────────────────────────────────────────────────────────
-
-function SectionLabel({ title, colors }: { title: string; colors: any }) {
-  return (
-    <Text
-      style={{
-        fontFamily: Fonts.bodySemiBold,
-        fontSize: 10,
-        color: colors.gold,
-        letterSpacing: 1.2,
-        textTransform: 'uppercase',
-        marginBottom: 4,
-        marginTop: 20,
-        paddingHorizontal: 20,
-      }}
-    >
-      {title}
-    </Text>
-  );
-}
-
-function SettingsRow({
-  icon,
-  label,
-  onPress,
-  danger,
-  right,
-  colors,
-}: {
-  icon: string;
-  label: string;
-  onPress?: () => void;
-  danger?: boolean;
-  right?: React.ReactNode;
-  colors: any;
+/** Small two-way choice at the end of a row. */
+function Choice<T extends string>(props: {
+  options: { value: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
 }) {
+  const colors = useColors();
   return (
-    <TouchableOpacity
-      onPress={onPress}
-      activeOpacity={onPress ? 0.65 : 1}
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        paddingVertical: 15,
-        paddingHorizontal: 20,
-        borderBottomWidth: 1,
-        borderBottomColor: colors.borderSubtle,
-        gap: 14,
-      }}
-    >
-      <Ionicons name={icon as any} size={20} color={danger ? '#ef4444' : colors.textSecondary} />
-      <Text
-        style={{
-          fontFamily: Fonts.body,
-          fontSize: 15,
-          color: danger ? '#ef4444' : colors.textPrimary,
-          flex: 1,
-        }}
-      >
-        {label}
-      </Text>
-      {right ?? (onPress ? <Ionicons name="chevron-forward" size={16} color={colors.textMuted} /> : null)}
-    </TouchableOpacity>
+    <View style={{ width: 150, backgroundColor: colors.background, borderRadius: 12 }}>
+      <Segmented {...props} />
+    </View>
   );
 }
 
@@ -93,7 +44,8 @@ export default function SettingsScreen() {
   const router = useRouter();
   const { user, signOut } = useAuth();
   const colors = useColors();
-  const { t } = useLanguage();
+  const { t, locale, setLocale } = useLanguage();
+  const { theme, setTheme } = useTheme();
   const isAdmin = useIsAdmin();
   const { previewAsMember, togglePreview } = useEducationPreview();
 
@@ -118,130 +70,82 @@ export default function SettingsScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      {/* ── Header ───────────────────────────────────────────────── */}
-      <View
-        style={{
-          paddingTop: insets.top + 8,
-          paddingHorizontal: 20,
-          paddingBottom: 16,
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 12,
-          borderBottomWidth: 1,
-          borderBottomColor: colors.border,
-        }}
-      >
-        <TouchableOpacity onPress={() => router.back()} activeOpacity={0.7} hitSlop={10}>
-          <Ionicons name="chevron-back" size={26} color={colors.textPrimary} />
-        </TouchableOpacity>
-        <Text style={{ fontFamily: Fonts.heading, fontSize: 22, color: colors.gold }}>
-          {t('settings.title')}
-        </Text>
-      </View>
+      <ScreenHeader title={t('settings.title')} />
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}
+        contentContainerStyle={{ ...pageWidth, paddingBottom: insets.bottom + 40 }}
       >
-        {/* ── CUENTA ─────────────────────────────────────────────── */}
-        <SectionLabel title={t('settings.section_account')} colors={colors} />
-        <View
-          style={{
-            marginHorizontal: 16,
-            backgroundColor: colors.surface,
-            borderRadius: 12,
-            overflow: 'hidden',
-            borderWidth: 1,
-            borderColor: colors.border,
-          }}
-        >
-          <SettingsRow
-            icon="person-outline"
-            label={t('settings.edit_profile')}
-            onPress={() => router.push('/edit-profile')}
-            colors={colors}
+        <ListGroup label={t('settings.section_app')}>
+          <ListRow
+            icon="language-outline"
+            label={t('settings.language')}
+            right={
+              <Choice
+                options={[
+                  { value: 'en', label: 'EN' },
+                  { value: 'es', label: 'ES' },
+                ]}
+                value={locale}
+                onChange={setLocale}
+              />
+            }
           />
-          <SettingsRow
-            icon="lock-closed-outline"
-            label={t('settings.change_password')}
-            onPress={() => router.push('/reset-password' as any)}
-            colors={colors}
+          <ListRow
+            icon={theme === 'dark' ? 'moon-outline' : 'sunny-outline'}
+            label={t('settings.theme')}
+            right={
+              <Choice
+                options={[
+                  { value: 'dark', label: t('settings.theme_dark') },
+                  { value: 'light', label: t('settings.theme_light') },
+                ]}
+                value={theme}
+                onChange={setTheme}
+              />
+            }
           />
-          <SettingsRow
-            icon="ban-outline"
-            label={t('moderation.blocked_users')}
-            onPress={() => router.push('/blocked-users' as any)}
-            colors={colors}
-          />
-        </View>
+        </ListGroup>
 
-        {/* ── ADMIN ──────────────────────────────────────────────── */}
-        {isAdmin && (
-          <>
-            <SectionLabel title={t('settings.section_admin')} colors={colors} />
-            <View
-              style={{
-                marginHorizontal: 16,
-                backgroundColor: colors.surface,
-                borderRadius: 12,
-                overflow: 'hidden',
-                borderWidth: 1,
-                borderColor: colors.border,
-              }}
-            >
-              <SettingsRow
-                icon="cloud-download-outline"
-                label={t('settings.update_status_row')}
-                onPress={() => router.push('/admin/update-status' as any)}
-                colors={colors}
-              />
-              <SettingsRow
-                icon="flag-outline"
-                label={t('moderation.reports_title')}
-                onPress={() => router.push('/admin/reports' as any)}
-                colors={colors}
-              />
-              <SettingsRow
-                icon="eye-outline"
-                label={previewAsMember ? t('education.preview_mode_on') : t('education.preview_view_as_member')}
-                colors={colors}
-                right={
-                  <Switch
-                    value={previewAsMember}
-                    onValueChange={togglePreview}
-                    trackColor={{ false: colors.borderSubtle, true: colors.gold }}
-                    thumbColor={previewAsMember ? colors.gold : colors.background}
-                  />
-                }
-              />
-            </View>
-          </>
-        )}
+        <ListGroup label={t('settings.section_account')}>
+          <ListRow icon="person-outline" label={t('settings.edit_profile')} onPress={() => router.push('/edit-profile')} />
+          <ListRow icon="lock-closed-outline" label={t('settings.change_password')} onPress={() => router.push('/reset-password' as any)} />
+          <ListRow icon="ban-outline" label={t('moderation.blocked_users')} onPress={() => router.push('/blocked-users' as any)} />
+        </ListGroup>
 
-        {/* ── ZONA DE PELIGRO ────────────────────────────────────── */}
-        <SectionLabel title={t('settings.section_danger')} colors={colors} />
-        <View
-          style={{
-            marginHorizontal: 16,
-            backgroundColor: colors.surface,
-            borderRadius: 12,
-            overflow: 'hidden',
-            borderWidth: 1,
-            borderColor: 'rgba(239,68,68,0.3)',
-          }}
-        >
-          <SettingsRow
-            icon="trash-outline"
-            label={t('settings.delete_account')}
-            onPress={() => setShowDeleteModal(true)}
-            danger
-            colors={colors}
-          />
-          <SettingsRow
+        {isAdmin ? (
+          <ListGroup label={t('settings.section_admin')}>
+            <ListRow icon="flag-outline" label={t('moderation.reports_title')} onPress={() => router.push('/admin/reports' as any)} />
+            <ListRow icon="cloud-download-outline" label={t('settings.update_status_row')} onPress={() => router.push('/admin/update-status' as any)} />
+            <ListRow
+              icon="eye-outline"
+              label={previewAsMember ? t('education.preview_mode_on') : t('education.preview_view_as_member')}
+              right={
+                <Switch
+                  value={previewAsMember}
+                  onValueChange={togglePreview}
+                  trackColor={{ false: colors.whiteOverlay20, true: colors.gold }}
+                  thumbColor="#FFFFFF"
+                />
+              }
+            />
+          </ListGroup>
+        ) : null}
+
+        <ListGroup label={t('settings.section_support')}>
+          <ListRow icon="person-add-outline" label={t('drawer.invite_friends')} onPress={() => router.push('/invite' as any)} />
+          <ListRow icon="help-circle-outline" label={t('drawer.help_support')} onPress={() => router.push('/support' as any)} />
+          <ListRow icon="information-circle-outline" label={t('drawer.about')} onPress={() => router.push('/about' as any)} />
+          <ListRow icon="shield-checkmark-outline" label={t('drawer.privacy_policy')} onPress={() => router.push('/privacy' as any)} />
+          <ListRow icon="document-text-outline" label={t('drawer.terms_of_use')} onPress={() => router.push('/terms' as any)} />
+        </ListGroup>
+
+        <ListGroup>
+          <ListRow
             icon="log-out-outline"
             label={t('settings.sign_out')}
+            busy={signingOut}
             onPress={async () => {
-              if (signingOut) return;
               setSigningOut(true);
               setSignOutError(null);
               try {
@@ -252,15 +156,14 @@ export default function SettingsScreen() {
                 setSigningOut(false);
               }
             }}
-            right={signingOut ? <ActivityIndicator size="small" color={colors.textSecondary} /> : undefined}
-            colors={colors}
           />
-          {!!signOutError && (
-            <Text style={{ fontFamily: Fonts.body, fontSize: 12, color: '#ef4444', paddingHorizontal: 20, paddingBottom: 8 }}>
-              {signOutError}
-            </Text>
-          )}
-        </View>
+          <ListRow icon="trash-outline" label={t('settings.delete_account')} danger onPress={() => setShowDeleteModal(true)} />
+        </ListGroup>
+        {signOutError ? (
+          <Text style={{ fontFamily: Fonts.body, fontSize: 14, color: colors.error, paddingHorizontal: 20, marginTop: 8 }}>
+            {signOutError}
+          </Text>
+        ) : null}
       </ScrollView>
 
       {/* ── Delete Account Modal ────────────────────────────────── */}
@@ -289,7 +192,7 @@ export default function SettingsScreen() {
               borderColor: 'rgba(239,68,68,0.4)',
             }}
           >
-            <Ionicons name="warning-outline" size={36} color="#ef4444" style={{ alignSelf: 'center', marginBottom: 12 }} />
+            <Ionicons name="warning-outline" size={36} color={colors.error} style={{ alignSelf: 'center', marginBottom: 12 }} />
             <Text
               style={{
                 fontFamily: Fonts.heading,
@@ -304,10 +207,10 @@ export default function SettingsScreen() {
             <Text
               style={{
                 fontFamily: Fonts.body,
-                fontSize: 14,
+                fontSize: 15,
                 color: colors.textMuted,
                 textAlign: 'center',
-                lineHeight: 21,
+                lineHeight: 23,
                 marginBottom: 24,
               }}
             >
@@ -318,15 +221,15 @@ export default function SettingsScreen() {
               disabled={deleting}
               activeOpacity={0.75}
               style={{
-                backgroundColor: '#ef4444',
-                borderRadius: 8,
+                backgroundColor: colors.error,
+                borderRadius: 10,
                 paddingVertical: 13,
                 alignItems: 'center',
                 marginBottom: 12,
                 opacity: deleting ? 0.6 : 1,
               }}
             >
-              <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 15, color: '#fff' }}>
+              <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 16, color: '#fff' }}>
                 {deleting ? t('settings.deleting') : t('settings.delete_confirm')}
               </Text>
             </TouchableOpacity>
@@ -335,14 +238,14 @@ export default function SettingsScreen() {
               disabled={deleting}
               activeOpacity={0.7}
               style={{
-                borderRadius: 8,
+                borderRadius: 10,
                 paddingVertical: 13,
                 alignItems: 'center',
                 borderWidth: 1,
                 borderColor: colors.border,
               }}
             >
-              <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 15, color: colors.textSecondary }}>
+              <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 16, color: colors.textSecondary }}>
                 {t('common.cancel')}
               </Text>
             </TouchableOpacity>

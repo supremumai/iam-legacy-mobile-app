@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -22,7 +22,12 @@ import { useIsAdmin } from '../hooks/useIsAdmin';
 import { supabase } from '../lib/supabase';
 import { getInitials } from '../lib/avatar';
 import { MemberListItem } from '../types/database';
+import ScreenHeader from '../components/ui/ScreenHeader';
+import { EmptyState } from '../components/ui/List';
+import PersonRow from '../components/ui/PersonRow';
+import SearchField from '../components/ui/SearchField';
 import { Fonts } from '../constants/fonts';
+import { GUTTER, pageWidth } from '../constants/layout';
 import { useColors } from '../contexts/ThemeContext';
 
 export default function MembersScreen() {
@@ -179,129 +184,28 @@ export default function MembersScreen() {
     ? t('members.one_person')
     : t('members.count_people', { count: visibleMembers.length });
 
-  // ── Error state ──────────────────────────────────────────────────────────────
   if (!loading && error) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.background }}>
-        <View style={{ paddingTop: insets.top, paddingHorizontal: 20, paddingBottom: 8 }}>
-          <TouchableOpacity
-            onPress={() => router.back()}
-            hitSlop={8}
-            activeOpacity={0.6}
-            style={{ alignSelf: 'flex-start' }}
-          >
-            <Ionicons name="chevron-back" size={26} color={colors.textPrimary} />
-          </TouchableOpacity>
-        </View>
-        <View
-          style={{
-            flex: 1,
-            alignItems: 'center',
-            justifyContent: 'center',
-            paddingHorizontal: 32,
-          }}
-        >
-          <Text
-            style={{
-              fontFamily: Fonts.bodySemiBold,
-              fontSize: 16,
-              color: colors.textPrimary,
-              marginBottom: 16,
-              textAlign: 'center',
-            }}
-          >
-            {t('members.could_not_load')}
-          </Text>
-          <TouchableOpacity
-            onPress={fetchMembers}
-            activeOpacity={0.8}
-            style={{
-              backgroundColor: colors.gold,
-              borderRadius: 8,
-              paddingHorizontal: 24,
-              paddingVertical: 10,
-            }}
-          >
-            <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 14, color: colors.background }}>
-              {t('events.retry')}
-            </Text>
-          </TouchableOpacity>
-        </View>
+        <ScreenHeader title={t('members.title')} />
+        <EmptyState
+          icon="cloud-offline-outline"
+          title={t('members.could_not_load')}
+          action={t('events.retry')}
+          onAction={fetchMembers}
+        />
       </View>
     );
   }
 
-  // ── Main render ──────────────────────────────────────────────────────────────
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      {/* Back button */}
-      <View style={{ paddingTop: insets.top, paddingHorizontal: 20, paddingBottom: 8 }}>
-        <TouchableOpacity
-          onPress={() => router.back()}
-          hitSlop={8}
-          activeOpacity={0.6}
-          style={{ alignSelf: 'flex-start' }}
-        >
-          <Ionicons name="chevron-back" size={26} color={colors.textPrimary} />
-        </TouchableOpacity>
+      <ScreenHeader title={t('members.title')} subtitle={subtitleText} />
+
+      <View style={{ ...pageWidth, paddingHorizontal: GUTTER, paddingVertical: 8 }}>
+        <SearchField value={searchText} onChange={setSearchText} placeholder={t('members.search_placeholder')} />
       </View>
 
-      {/* Title */}
-      <View style={{ paddingHorizontal: 20, marginTop: 8 }}>
-        <Text style={{ fontFamily: Fonts.heading, fontSize: 24, color: colors.gold }}>
-          {t('members.title')}
-        </Text>
-        <Text
-          style={{
-            fontFamily: Fonts.body,
-            fontSize: 14,
-            color: colors.textMuted,
-            marginTop: 4,
-          }}
-        >
-          {subtitleText}
-        </Text>
-      </View>
-
-      {/* Search input */}
-      <View
-        style={{
-          marginHorizontal: 20,
-          marginTop: 16,
-          flexDirection: 'row',
-          alignItems: 'center',
-          backgroundColor: colors.surface,
-          borderWidth: 1,
-          borderColor: colors.border,
-          borderRadius: 12,
-          paddingHorizontal: 16,
-          paddingVertical: 12,
-        }}
-      >
-        <Ionicons name="search-outline" size={18} color={colors.gold} />
-        <TextInput
-          style={{
-            flex: 1,
-            marginLeft: 12,
-            fontFamily: Fonts.body,
-            fontSize: 15,
-            color: colors.textPrimary,
-          }}
-          placeholder={t('members.search_placeholder')}
-          placeholderTextColor={colors.textTertiary}
-          value={searchText}
-          onChangeText={setSearchText}
-          autoCapitalize="none"
-          autoCorrect={false}
-        />
-        {searchText.length > 0 && (
-          <Pressable onPress={() => setSearchText('')} hitSlop={8}>
-            <Ionicons name="close-circle" size={18} color={colors.textTertiary} />
-          </Pressable>
-        )}
-      </View>
-
-      {/* Member list */}
       {loading ? (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
           <ActivityIndicator color={colors.gold} size="large" />
@@ -310,138 +214,48 @@ export default function MembersScreen() {
         <FlatList<MemberListItem>
           data={filtered}
           keyExtractor={(item) => item.id}
-          style={{ marginTop: 16 }}
-          contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: insets.bottom + 24 }}
+          contentContainerStyle={{ ...pageWidth, paddingHorizontal: 8, paddingBottom: insets.bottom + 24 }}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           ListEmptyComponent={
-            <View style={{ alignItems: 'center', paddingVertical: 32 }}>
-              {visibleMembers.length === 0 ? (
-                <Text
-                  style={{ fontFamily: Fonts.bodySemiBold, fontSize: 14, color: colors.textPrimary }}
-                >
-                  {t('members.no_members_yet')}
-                </Text>
-              ) : (
-                <>
-                  <Text
-                    style={{ fontFamily: Fonts.bodySemiBold, fontSize: 14, color: colors.textPrimary }}
-                  >
-                    {t('members.no_members_found')}
-                  </Text>
-                  <Text
-                    style={{
-                      fontFamily: Fonts.body,
-                      fontSize: 13,
-                      color: colors.textMuted,
-                      marginTop: 4,
-                    }}
-                  >
-                    {t('members.try_different_search')}
-                  </Text>
-                </>
-              )}
-            </View>
+            visibleMembers.length === 0 ? (
+              <EmptyState icon="people-outline" title={t('members.no_members_yet')} />
+            ) : (
+              <EmptyState
+                icon="search-outline"
+                title={t('members.no_members_found')}
+                body={t('members.try_different_search')}
+              />
+            )
           }
           renderItem={({ item: member }) => {
-            const initials = getInitials(member.full_name);
-            const displayName = member.full_name ?? t('profile.legacy_member_fallback');
-            const secondLine = [member.role, member.location].filter(Boolean).join(' · ');
-
-            // Toggle visible only to admin viewers on rows that aren't their own.
-            const isSelf = member.id === user?.id;
-            const showToggle = isAdmin && !isSelf;
+            // The admin switch shows only to admins, and never on their own row.
+            const showToggle = isAdmin && member.id !== user?.id;
             const toggleValue = adminMap.get(member.id) ?? member.is_admin;
-
             return (
-              // SAFE pattern: static style on Pressable, pressed-opacity via children render-prop.
-              <Pressable
+              <PersonRow
+                name={member.full_name ?? t('profile.legacy_member_fallback')}
+                avatarUrl={member.avatar_url}
+                detail={[member.role, member.location].filter(Boolean).join(' · ') || undefined}
                 onPress={() => router.push(`/profile?id=${member.id}` as any)}
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  paddingVertical: 12,
-                  borderBottomWidth: 1,
-                  borderBottomColor: colors.borderSubtle,
-                }}
-              >
-                {({ pressed }) => (
-                  <>
-                    {/* Avatar */}
-                    <View
-                      style={{
-                        width: 44,
-                        height: 44,
-                        borderRadius: 22,
-                        backgroundColor: colors.surface,
-                        borderWidth: 1,
-                        borderColor: colors.border,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        overflow: 'hidden',
-                        flexShrink: 0,
-                        opacity: pressed ? 0.7 : 1,
-                      }}
-                    >
-                      {member.avatar_url ? (
-                        <Image
-                          source={{ uri: member.avatar_url }}
-                          style={{ width: 44, height: 44 }}
-                        />
-                      ) : (
-                        <Text
-                          style={{ fontFamily: Fonts.bodyBold, fontSize: 15, color: colors.textPrimary }}
-                        >
-                          {initials}
-                        </Text>
-                      )}
-                    </View>
-
-                    {/* Name + subtitle */}
-                    <View style={{ flex: 1, marginLeft: 12, opacity: pressed ? 0.7 : 1 }}>
-                      <Text
-                        style={{ fontFamily: Fonts.bodySemiBold, fontSize: 15, color: colors.textPrimary }}
-                      >
-                        {displayName}
+                right={
+                  showToggle ? (
+                    <View style={{ alignItems: 'center', gap: 2 }}>
+                      <Text style={{ fontFamily: Fonts.body, fontSize: 12, color: colors.textMuted }}>
+                        {t('members.admin_switch')}
                       </Text>
-                      {secondLine ? (
-                        <Text
-                          style={{
-                            fontFamily: Fonts.body,
-                            fontSize: 13,
-                            color: colors.textMuted,
-                            marginTop: 2,
-                          }}
-                          numberOfLines={1}
-                        >
-                          {secondLine}
-                        </Text>
-                      ) : null}
-                    </View>
-
-                    {/* Right slot: admin Switch (other rows) or nav chevron */}
-                    {showToggle ? (
                       <Switch
+                        accessibilityLabel={t('members.admin_switch')}
                         value={toggleValue}
                         onValueChange={(newValue) => handleToggleAdmin(member, newValue)}
-                        trackColor={{
-                          false: colors.whiteOverlay10,
-                          true: colors.borderStrong,
-                        }}
+                        trackColor={{ false: colors.whiteOverlay10, true: colors.borderStrong }}
                         thumbColor={toggleValue ? colors.gold : colors.textSecondary}
                         ios_backgroundColor={colors.whiteOverlay10}
-                        style={{ marginLeft: 8 }}
                       />
-                    ) : (
-                      <Ionicons
-                        name="chevron-forward-outline"
-                        size={18}
-                        color={pressed ? colors.textFaint : colors.textMuted}
-                      />
-                    )}
-                  </>
-                )}
-              </Pressable>
+                    </View>
+                  ) : undefined
+                }
+              />
             );
           }}
         />

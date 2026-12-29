@@ -1,14 +1,17 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Image, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useBlocks } from '../contexts/BlocksContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useColors } from '../contexts/ThemeContext';
+import ScreenHeader from '../components/ui/ScreenHeader';
+import Button from '../components/ui/Button';
+import { EmptyState } from '../components/ui/List';
+import PersonRow from '../components/ui/PersonRow';
 import { Fonts } from '../constants/fonts';
+import { pageWidth } from '../constants/layout';
 import { supabase } from '../lib/supabase';
-import { getInitials } from '../lib/avatar';
 
 interface BlockedProfile {
   id: string;
@@ -67,112 +70,38 @@ export default function BlockedUsersScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <View
-        style={{
-          paddingTop: insets.top + 8,
-          paddingHorizontal: 20,
-          paddingBottom: 16,
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 12,
-          borderBottomWidth: 1,
-          borderBottomColor: colors.border,
-        }}
-      >
-        <TouchableOpacity onPress={() => router.back()} activeOpacity={0.7} hitSlop={10}>
-          <Ionicons name="chevron-back" size={26} color={colors.textPrimary} />
-        </TouchableOpacity>
-        <Text style={{ fontFamily: Fonts.heading, fontSize: 22, color: colors.gold }}>
-          {t('moderation.blocked_users')}
-        </Text>
-      </View>
+      <ScreenHeader title={t('moderation.blocked_users')} />
 
       {loading || !loaded ? (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
           <ActivityIndicator color={colors.gold} size="large" />
         </View>
       ) : error ? (
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 }}>
-          <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 15, color: colors.textPrimary, textAlign: 'center' }}>
-            {t('moderation.blocked_load_error')}
-          </Text>
-        </View>
+        <EmptyState icon="cloud-offline-outline" title={t('moderation.blocked_load_error')} />
       ) : (
         <FlatList<BlockedProfile>
           data={rows}
           keyExtractor={(item) => item.id}
-          contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: insets.bottom + 24, flexGrow: 1 }}
+          contentContainerStyle={{ ...pageWidth, paddingHorizontal: 8, paddingBottom: insets.bottom + 24, flexGrow: 1 }}
           showsVerticalScrollIndicator={false}
           ListEmptyComponent={
-            <View style={{ alignItems: 'center', paddingVertical: 48, paddingHorizontal: 20 }}>
-              <Ionicons name="ban-outline" size={44} color={colors.gold} style={{ opacity: 0.5, marginBottom: 12 }} />
-              <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 15, color: colors.textPrimary }}>
-                {t('moderation.blocked_empty')}
-              </Text>
-              <Text style={{ fontFamily: Fonts.body, fontSize: 13, color: colors.textMuted, marginTop: 4, textAlign: 'center' }}>
-                {t('moderation.blocked_empty_sub')}
-              </Text>
-            </View>
+            <EmptyState icon="ban-outline" title={t('moderation.blocked_empty')} body={t('moderation.blocked_empty_sub')} />
           }
           renderItem={({ item }) => (
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                paddingVertical: 12,
-                borderBottomWidth: 1,
-                borderBottomColor: colors.borderSubtle,
-              }}
-            >
-              <View
-                style={{
-                  width: 40,
-                  height: 40,
-                  borderRadius: 20,
-                  backgroundColor: colors.surface,
-                  borderWidth: 1,
-                  borderColor: colors.border,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  overflow: 'hidden',
-                }}
-              >
-                {item.avatar_url ? (
-                  <Image source={{ uri: item.avatar_url }} style={{ width: 40, height: 40 }} />
-                ) : (
-                  <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 14, color: colors.textPrimary }}>
-                    {getInitials(item.full_name)}
-                  </Text>
-                )}
-              </View>
-              <View style={{ flex: 1, marginLeft: 12 }}>
-                <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 14, color: colors.textPrimary }} numberOfLines={1}>
-                  {item.full_name ?? t('profile.legacy_member_fallback')}
-                </Text>
-                {item.username ? (
-                  <Text style={{ fontFamily: Fonts.body, fontSize: 12, color: colors.textMuted, marginTop: 1 }} numberOfLines={1}>
-                    @{item.username}
-                  </Text>
-                ) : null}
-              </View>
-              <TouchableOpacity
-                onPress={() => handleUnblock(item.id)}
-                disabled={workingId === item.id}
-                activeOpacity={0.75}
-                style={{
-                  borderWidth: 1.5,
-                  borderColor: colors.gold,
-                  borderRadius: 8,
-                  paddingHorizontal: 14,
-                  paddingVertical: 7,
-                  opacity: workingId === item.id ? 0.5 : 1,
-                }}
-              >
-                <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 13, color: colors.gold }}>
-                  {t('moderation.unblock_user')}
-                </Text>
-              </TouchableOpacity>
-            </View>
+            <PersonRow
+              name={item.full_name ?? t('profile.legacy_member_fallback')}
+              avatarUrl={item.avatar_url}
+              detail={item.username ? `@${item.username}` : undefined}
+              right={
+                <Button
+                  compact
+                  variant="secondary"
+                  label={t('moderation.unblock_user')}
+                  onPress={() => handleUnblock(item.id)}
+                  busy={workingId === item.id}
+                />
+              }
+            />
           )}
         />
       )}

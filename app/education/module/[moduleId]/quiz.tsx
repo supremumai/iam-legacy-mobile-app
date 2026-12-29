@@ -1,12 +1,5 @@
-﻿import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../../../contexts/AuthContext';
@@ -18,6 +11,11 @@ import {
   QUIZ_PASS_THRESHOLD,
   EduQuizQuestion,
 } from '../../../../lib/education';
+import BottomBar from '../../../../components/ui/BottomBar';
+import Button from '../../../../components/ui/Button';
+import { EmptyState } from '../../../../components/ui/List';
+import ScreenHeader from '../../../../components/ui/ScreenHeader';
+import { GUTTER, pageWidth } from '../../../../constants/layout';
 import { Fonts } from '../../../../constants/fonts';
 import { useColors } from '../../../../contexts/ThemeContext';
 
@@ -136,83 +134,21 @@ export default function QuizScreen() {
     }
   }
 
-  if (loading) {
-    return (
-      <View style={{ flex: 1, backgroundColor: BG, alignItems: 'center', justifyContent: 'center' }}>
-        <ActivityIndicator color={GOLD} size="large" />
-      </View>
-    );
-  }
-
-  // ── Empty state (all modules today, pre-seed) ──────────────────────────────
-  if (questions.length === 0) {
+  if (loading || questions.length === 0) {
     return (
       <View style={{ flex: 1, backgroundColor: BG }}>
-        <TouchableOpacity
-          onPress={() => router.back()}
-          activeOpacity={0.7}
-          style={{ paddingHorizontal: 20, paddingTop: 56, paddingBottom: 16 }}
-        >
-          <Ionicons name="arrow-back" size={24} color={GOLD} />
-        </TouchableOpacity>
-
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 }}>
-          <View
-            style={{
-              width: 72,
-              height: 72,
-              borderRadius: 36,
-              backgroundColor: colors.surfacePanel,
-              borderWidth: 1,
-              borderColor: colors.border,
-              alignItems: 'center',
-              justifyContent: 'center',
-              marginBottom: 24,
-            }}
-          >
-            <Ionicons name="hourglass-outline" size={34} color={colors.borderStrong} />
-          </View>
-
-          <Text
-            style={{
-              fontFamily: Fonts.heading,
-              fontSize: 22,
-              color: GOLD,
-              textAlign: 'center',
-              marginBottom: 12,
-            }}
-          >
-            {t('education.quiz_coming_soon')}
-          </Text>
-
-          <Text
-            style={{
-              fontFamily: Fonts.body,
-              fontSize: 15,
-              color: colors.textMuted,
-              textAlign: 'center',
-              lineHeight: 22,
-              marginBottom: 36,
-            }}
-          >
-            {t('education.no_questions_yet')}
-          </Text>
-
-          <TouchableOpacity
-            onPress={() => router.back()}
-            activeOpacity={0.8}
-            style={{
-              backgroundColor: GOLD,
-              borderRadius: 10,
-              paddingVertical: 14,
-              paddingHorizontal: 32,
-            }}
-          >
-            <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 15, color: BG }}>
-              {t('education.back_to_module')}
-            </Text>
-          </TouchableOpacity>
-        </View>
+        <ScreenHeader title={t('education.take_quiz')} />
+        {loading ? (
+          <ActivityIndicator color={GOLD} size="large" style={{ marginTop: 64 }} />
+        ) : (
+          <EmptyState
+            icon="hourglass-outline"
+            title={t('education.quiz_coming_soon')}
+            body={t('education.no_questions_yet')}
+            action={t('education.back_to_module')}
+            onAction={() => router.back()}
+          />
+        )}
       </View>
     );
   }
@@ -220,28 +156,13 @@ export default function QuizScreen() {
   // ── Active quiz ────────────────────────────────────────────────────────────
   return (
     <View style={{ flex: 1, backgroundColor: BG }}>
+      <ScreenHeader
+        title={t('education.question_progress', { current: currentIndex + 1, total: questions.length })}
+      />
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 56, paddingBottom: 48 }}
+        contentContainerStyle={{ ...pageWidth, paddingHorizontal: GUTTER, paddingTop: 4, paddingBottom: 24 }}
       >
-        {/* Back */}
-        <TouchableOpacity onPress={() => router.back()} activeOpacity={0.7} style={{ marginBottom: 24 }}>
-          <Ionicons name="arrow-back" size={24} color={GOLD} />
-        </TouchableOpacity>
-
-        {/* Progress label */}
-        <Text
-          style={{
-            fontFamily: Fonts.bodySemiBold,
-            fontSize: 13,
-            color: colors.textTertiary,
-            marginBottom: 8,
-            textAlign: 'center',
-          }}
-        >
-          {t('education.question_progress', { current: currentIndex + 1, total: questions.length })}
-        </Text>
-
         {/* Segment bar */}
         <SegmentBar total={questions.length} answered={currentIndex} />
 
@@ -251,8 +172,8 @@ export default function QuizScreen() {
             fontFamily: Fonts.heading,
             fontSize: 20,
             color: colors.textPrimary,
-            lineHeight: 28,
-            marginBottom: 28,
+            lineHeight: 30,
+            marginBottom: 20,
           }}
         >
           {currentQuestion!.question}
@@ -293,7 +214,7 @@ export default function QuizScreen() {
                 backgroundColor: bg,
                 borderWidth: 1.5,
                 borderColor,
-                borderRadius: 10,
+                borderRadius: 12,
                 padding: 14,
                 marginBottom: 10,
                 gap: 12,
@@ -310,11 +231,11 @@ export default function QuizScreen() {
                   justifyContent: 'center',
                 }}
               >
-                <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 13, color: borderColor }}>
+                <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 14, color: borderColor === colors.border ? colors.textMuted : borderColor }}>
                   {OPTION_LABELS[opt]}
                 </Text>
               </View>
-              <Text style={{ fontFamily: Fonts.body, fontSize: 15, color: textColor, flex: 1, lineHeight: 21 }}>
+              <Text style={{ fontFamily: Fonts.body, fontSize: 16, color: textColor, flex: 1, lineHeight: 23 }}>
                 {getOptionText(currentQuestion!, opt)}
               </Text>
               {answered && opt === correctOpt && (
@@ -334,40 +255,28 @@ export default function QuizScreen() {
               backgroundColor: colors.surfaceDeep,
               borderWidth: 1,
               borderColor: colors.border,
-              borderRadius: 10,
+              borderRadius: 12,
               padding: 14,
               marginTop: 4,
               marginBottom: 20,
             }}
           >
-            <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 12, color: GOLD, marginBottom: 4 }}>
+            <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 13, color: GOLD, marginBottom: 4 }}>
               {isCorrect ? t('education.correct') : t('education.incorrect')}
             </Text>
-            <Text style={{ fontFamily: Fonts.body, fontSize: 14, color: colors.textSecondary, lineHeight: 20 }}>
+            <Text style={{ fontFamily: Fonts.body, fontSize: 15, color: colors.textSecondary, lineHeight: 22 }}>
               {currentQuestion!.explanation}
             </Text>
           </View>
         )}
-
-        {/* Next / See Results button */}
-        {answered && (
-          <TouchableOpacity
-            onPress={handleNext}
-            activeOpacity={0.8}
-            style={{
-              backgroundColor: GOLD,
-              borderRadius: 10,
-              paddingVertical: 14,
-              alignItems: 'center',
-              marginTop: 8,
-            }}
-          >
-            <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 15, color: BG }}>
-              {isLast ? t('education.see_results') : t('education.next_question')}
-            </Text>
-          </TouchableOpacity>
-        )}
       </ScrollView>
+      <BottomBar>
+        <Button
+          label={isLast ? t('education.see_results') : t('education.next_question')}
+          onPress={handleNext}
+          disabled={!answered}
+        />
+      </BottomBar>
     </View>
   );
 }

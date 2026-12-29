@@ -1,14 +1,17 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, FlatList, RefreshControl, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import ActionSheet from '../../components/ActionSheet';
 import { SimModal } from '../../components/SimModal';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { useColors } from '../../contexts/ThemeContext';
 import { useIsAdmin } from '../../hooks/useIsAdmin';
+import ScreenHeader from '../../components/ui/ScreenHeader';
+import Button from '../../components/ui/Button';
+import { EmptyState } from '../../components/ui/List';
 import { Fonts } from '../../constants/fonts';
+import { pageWidth } from '../../constants/layout';
 import { supabase } from '../../lib/supabase';
 import { decodeReason, ReportTargetType } from '../../lib/moderation';
 import { formatRelativeTime } from '../../lib/time';
@@ -212,8 +215,8 @@ export default function AdminReportsScreen() {
     });
 
   const chip = (label: string, color: string) => (
-    <View style={{ borderRadius: 6, borderWidth: 1, borderColor: color, paddingHorizontal: 8, paddingVertical: 2 }}>
-      <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 10, color, textTransform: 'uppercase', letterSpacing: 0.6 }}>{label}</Text>
+    <View style={{ borderRadius: 99, backgroundColor: colors.surfaceAlt, paddingHorizontal: 10, paddingVertical: 4 }}>
+      <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 13, color }}>{label}</Text>
     </View>
   );
 
@@ -236,9 +239,7 @@ export default function AdminReportsScreen() {
       <View
         style={{
           backgroundColor: colors.surface,
-          borderWidth: 1,
-          borderColor: colors.border,
-          borderRadius: 12,
+          borderRadius: 14,
           padding: 16,
           marginBottom: 12,
           opacity: isPending ? 1 : 0.7,
@@ -248,83 +249,78 @@ export default function AdminReportsScreen() {
           {chip(t(`moderation.target_${item.target_type}`), colors.gold)}
           {chip(t(`moderation.status_${item.status}`), statusColor(item.status))}
           <View style={{ flex: 1 }} />
-          <Text style={{ fontFamily: Fonts.body, fontSize: 12, color: colors.textMuted }}>
+          <Text style={{ fontFamily: Fonts.body, fontSize: 13, color: colors.textMuted }}>
             {formatRelativeTime(item.created_at, locale)}
           </Text>
         </View>
 
-        <Pressable
+        <TouchableOpacity
           onPress={openTarget}
-          style={({ pressed }) => ({
+          activeOpacity={0.8} style={{
             backgroundColor: colors.surfaceAlt,
-            borderRadius: 8,
+            borderRadius: 10,
             padding: 12,
-            opacity: pressed ? 0.8 : 1,
-          })}
+          }}
         >
           {preview?.missing ? (
-            <Text style={{ fontFamily: Fonts.body, fontSize: 13, color: colors.textMuted, fontStyle: 'italic' }}>
+            <Text style={{ fontFamily: Fonts.body, fontSize: 14, color: colors.textMuted, fontStyle: 'italic' }}>
               {t('moderation.target_missing')}
             </Text>
           ) : (
             <>
               {preview?.authorName ? (
-                <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 13, color: colors.textPrimary }}>{preview.authorName}</Text>
+                <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 14, color: colors.textPrimary }}>{preview.authorName}</Text>
               ) : null}
               {preview?.text ? (
                 <Text
                   numberOfLines={4}
-                  style={{ fontFamily: Fonts.body, fontSize: 13, color: colors.textSecondary, lineHeight: 19, marginTop: preview.authorName ? 4 : 0 }}
+                  style={{ fontFamily: Fonts.body, fontSize: 14, color: colors.textSecondary, lineHeight: 21, marginTop: preview.authorName ? 4 : 0 }}
                 >
                   {preview.text}
                 </Text>
               ) : null}
             </>
           )}
-        </Pressable>
+        </TouchableOpacity>
 
-        <Text style={{ fontFamily: Fonts.body, fontSize: 13, color: colors.textPrimary, marginTop: 12 }}>
+        <Text style={{ fontFamily: Fonts.body, fontSize: 14, color: colors.textPrimary, marginTop: 12 }}>
           <Text style={{ fontFamily: Fonts.bodySemiBold, color: colors.gold }}>{t('moderation.reason_label')}: </Text>
           {reason ? t(`moderation.reason_${reason}`) : details}
-          {reason && details ? ` — ${details}` : ''}
+          {reason && details ? `: ${details}` : ''}
         </Text>
-        <Text style={{ fontFamily: Fonts.body, fontSize: 12, color: colors.textMuted, marginTop: 4 }}>
+        <Text style={{ fontFamily: Fonts.body, fontSize: 13, color: colors.textMuted, marginTop: 4 }}>
           {t('moderation.reported_by', { name: reporterName })}
         </Text>
 
         {isPending && (
-          <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 14 }}>
             {item.target_type === 'user' ? (
-              <TouchableOpacity
+              <Button
+                compact
+                label={t('moderation.action_reviewed')}
                 onPress={() => handleReviewed(item)}
-                disabled={busy}
-                activeOpacity={0.75}
-                style={{ flex: 1, backgroundColor: colors.gold, borderRadius: 8, paddingVertical: 10, alignItems: 'center', opacity: busy ? 0.5 : 1 }}
-              >
-                <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 13, color: colors.background }}>{t('moderation.action_reviewed')}</Text>
-              </TouchableOpacity>
+                busy={busy}
+                style={{ flexGrow: 1 }}
+              />
             ) : (
-              <TouchableOpacity
+              <Button
+                compact
+                variant="danger"
+                label={t('moderation.action_remove')}
                 onPress={() => setPendingRemove(item)}
-                disabled={busy || preview?.missing}
-                activeOpacity={0.75}
-                style={{ flex: 1, backgroundColor: colors.error, borderRadius: 8, paddingVertical: 10, alignItems: 'center', opacity: busy || preview?.missing ? 0.4 : 1 }}
-              >
-                <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 13, color: '#fff' }}>{t('moderation.action_remove')}</Text>
-              </TouchableOpacity>
+                busy={busy}
+                disabled={preview?.missing}
+                style={{ flexGrow: 1 }}
+              />
             )}
-            <TouchableOpacity
+            <Button
+              compact
+              variant="secondary"
+              label={t('moderation.action_dismiss')}
               onPress={() => handleDismiss(item)}
               disabled={busy}
-              activeOpacity={0.75}
-              style={{ flex: 1, borderWidth: 1, borderColor: colors.border, borderRadius: 8, paddingVertical: 10, alignItems: 'center', opacity: busy ? 0.5 : 1 }}
-            >
-              {busy ? (
-                <ActivityIndicator size="small" color={colors.textSecondary} />
-              ) : (
-                <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 13, color: colors.textSecondary }}>{t('moderation.action_dismiss')}</Text>
-              )}
-            </TouchableOpacity>
+              style={{ flexGrow: 1 }}
+            />
           </View>
         )}
       </View>
@@ -341,49 +337,28 @@ export default function AdminReportsScreen() {
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <SimModal visible={!!actionError} message={actionError ?? ''} onClose={() => setActionError(null)} />
 
-      <View
-        style={{
-          paddingTop: insets.top + 8,
-          paddingHorizontal: 20,
-          paddingBottom: 16,
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 12,
-          borderBottomWidth: 1,
-          borderBottomColor: colors.border,
-        }}
-      >
-        <TouchableOpacity onPress={() => router.back()} activeOpacity={0.7} hitSlop={10}>
-          <Ionicons name="chevron-back" size={26} color={colors.textPrimary} />
-        </TouchableOpacity>
-        <Text style={{ fontFamily: Fonts.heading, fontSize: 22, color: colors.gold }}>{t('moderation.reports_title')}</Text>
-      </View>
+      <ScreenHeader title={t('moderation.reports_title')} />
 
       {loading ? (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
           <ActivityIndicator color={colors.gold} size="large" />
         </View>
       ) : error ? (
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 }}>
-          <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 15, color: colors.textPrimary, textAlign: 'center', marginBottom: 16 }}>
-            {t('moderation.reports_load_error')}
-          </Text>
-          <Pressable
-            onPress={() => {
-              setLoading(true);
-              load();
-            }}
-            style={{ backgroundColor: colors.gold, borderRadius: 8, paddingHorizontal: 24, paddingVertical: 10 }}
-          >
-            <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 14, color: colors.background }}>{t('events.retry')}</Text>
-          </Pressable>
-        </View>
+        <EmptyState
+          icon="cloud-offline-outline"
+          title={t('moderation.reports_load_error')}
+          action={t('events.retry')}
+          onAction={() => {
+            setLoading(true);
+            load();
+          }}
+        />
       ) : (
         <FlatList<ReportRow>
           data={sorted}
           keyExtractor={(r) => r.id}
           renderItem={renderItem}
-          contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 24, flexGrow: 1 }}
+          contentContainerStyle={{ ...pageWidth, paddingHorizontal: 16, paddingTop: 4, paddingBottom: insets.bottom + 24, flexGrow: 1 }}
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl
@@ -395,12 +370,7 @@ export default function AdminReportsScreen() {
               tintColor={colors.gold}
             />
           }
-          ListEmptyComponent={
-            <View style={{ alignItems: 'center', paddingVertical: 48 }}>
-              <Ionicons name="flag-outline" size={44} color={colors.gold} style={{ opacity: 0.5, marginBottom: 12 }} />
-              <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 15, color: colors.textPrimary }}>{t('moderation.reports_empty')}</Text>
-            </View>
-          }
+          ListEmptyComponent={<EmptyState icon="flag-outline" title={t('moderation.reports_empty')} />}
         />
       )}
 

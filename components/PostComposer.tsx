@@ -1,10 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   Image,
-  Pressable,
-  ScrollView,
   Switch,
   Text,
   TextInput,
@@ -14,10 +11,14 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase';
-import { getInitials } from '../lib/avatar';
 import { pickAndUploadImage } from '../lib/upload';
 import { findFirstYouTubeVideoId } from '../lib/youtube';
 import { Fonts } from '../constants/fonts';
+import { GUTTER } from '../constants/layout';
+import Avatar from './ui/Avatar';
+import Button from './ui/Button';
+import { ChipRow, Segmented } from './ui/Chips';
+import IconButton from './ui/IconButton';
 import { useColors } from '../contexts/ThemeContext';
 import YouTubePreview from './YouTubePreview';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -25,6 +26,8 @@ import MentionInput, { extractMentions } from './MentionInput';
 
 interface PostComposerProps {
   onPostCreated: () => void;
+  /** Opens the composer whenever this changes to a new value. */
+  openKey?: string;
 }
 
 // Module-level counter for stable local option keys — never reset so
@@ -37,10 +40,15 @@ interface OptionDraft {
   label: string;
 }
 
-export default function PostComposer({ onPostCreated }: PostComposerProps) {
+export default function PostComposer({ onPostCreated, openKey }: PostComposerProps) {
   const { user, profile } = useAuth();
   const { t } = useLanguage();
   const colors = useColors();
+
+  const [open, setOpen] = useState(!!openKey);
+  useEffect(() => {
+    if (openKey) setOpen(true);
+  }, [openKey]);
 
   // ── Shared state ──────────────────────────────────────────────────────────
   const [composerMode, setComposerMode] = useState<'post' | 'poll'>('post');
@@ -82,7 +90,6 @@ export default function PostComposer({ onPostCreated }: PostComposerProps) {
   const POST_MAX = 10000;
   const POST_WARN = 8000;
   const isPostDisabled = trimmed.length === 0 || content.length > POST_MAX || submitting;
-  const initials = getInitials(profile?.full_name);
   const composerVideoId = findFirstYouTubeVideoId(content);
 
   // ── Poll derived state ────────────────────────────────────────────────────
@@ -152,6 +159,7 @@ export default function PostComposer({ onPostCreated }: PostComposerProps) {
       setContent('');
       setPickedImageUrl(null);
       setSelectedTopicId(null);
+      setOpen(false);
       onPostCreated();
     } catch (e: unknown) {
       Alert.alert(t('composer.could_not_post'), e instanceof Error ? e.message : t('common.unknown_error'));
@@ -232,6 +240,7 @@ export default function PostComposer({ onPostCreated }: PostComposerProps) {
 
       // Success: reset form and trigger feed refetch (same pattern as text posts)
       resetPollForm();
+      setOpen(false);
       onPostCreated();
     } catch (e) {
       // Rollback: deleting the post cascades to polls → poll_options automatically
@@ -247,502 +256,242 @@ export default function PostComposer({ onPostCreated }: PostComposerProps) {
     }
   };
 
-  // ── Topic selector (shared between post and poll modes) ───────────────────
   const topicSelector =
     topics.length > 0 ? (
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={{ marginTop: 10 }}
-        contentContainerStyle={{ gap: 8 }}
-        keyboardShouldPersistTaps="handled"
-      >
-        {/* "No Topic" pill */}
-        <Pressable
-          onPress={() => setSelectedTopicId(null)}
-          style={{
-            backgroundColor: selectedTopicId === null ? colors.gold : colors.surface,
-            borderWidth: 1,
-            borderColor: selectedTopicId === null ? colors.gold : colors.border,
-            borderRadius: 100,
-            paddingHorizontal: 12,
-            paddingVertical: 6,
-          }}
-        >
-          {({ pressed }) => (
-            <View style={{ opacity: pressed ? 0.7 : 1 }}>
-              <Text
-                style={{
-                  fontFamily: Fonts.bodySemiBold,
-                  fontSize: 12,
-                  color: selectedTopicId === null ? colors.background : colors.textPrimary,
-                }}
-              >
-                {t('composer.no_topic')}
-              </Text>
-            </View>
-          )}
-        </Pressable>
-
-        {topics.map((topic) => (
-          <Pressable
-            key={topic.id}
-            onPress={() => setSelectedTopicId(topic.id)}
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              backgroundColor: selectedTopicId === topic.id ? colors.gold : colors.surface,
-              borderWidth: 1,
-              borderColor: selectedTopicId === topic.id ? colors.gold : colors.border,
-              borderRadius: 100,
-              paddingHorizontal: 12,
-              paddingVertical: 6,
-              gap: 4,
-            }}
-          >
-            {({ pressed }) => (
-              <View
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 4, opacity: pressed ? 0.7 : 1 }}
-              >
-                {topic.icon ? (
-                  <Ionicons
-                    name={topic.icon as any}
-                    size={12}
-                    color={selectedTopicId === topic.id ? colors.background : colors.gold}
-                  />
-                ) : null}
-                <Text
-                  style={{
-                    fontFamily: Fonts.bodySemiBold,
-                    fontSize: 12,
-                    color: selectedTopicId === topic.id ? colors.background : colors.textPrimary,
-                  }}
-                >
-                  {topic.name}
-                </Text>
-              </View>
-            )}
-          </Pressable>
-        ))}
-      </ScrollView>
+      <View style={{ marginHorizontal: -14, marginTop: 12 }}>
+        <ChipRow<string | null>
+          inset={14}
+          options={[
+            { value: null, label: t('composer.no_topic') },
+            ...topics.map((topic) => ({ value: topic.id, label: topic.name, icon: topic.icon })),
+          ]}
+          value={selectedTopicId}
+          onChange={setSelectedTopicId}
+        />
+      </View>
     ) : null;
 
-  // ─────────────────────────────────────────────────────────────────────────
+  const handleAttach = async () => {
+    if (!user) return;
+    setUploadingImage(true);
+    const result = await pickAndUploadImage(user.id, 'posts', { aspect: [4, 3] });
+    setUploadingImage(false);
+    if ('error' in result) {
+      Alert.alert(t('composer.could_not_attach_image'), result.error);
+    } else if ('url' in result) {
+      setPickedImageUrl(result.url);
+    }
+    // cancelled: no-op
+  };
+
+  // ── Closed: one line, so the feed starts near the top ─────────────────────
+  if (!open) {
+    return (
+      <TouchableOpacity
+        onPress={() => setOpen(true)}
+        activeOpacity={0.7}
+        accessibilityRole="button"
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 12,
+          marginHorizontal: GUTTER,
+          minHeight: 54,
+          paddingLeft: 10,
+          paddingRight: 8,
+          borderRadius: 27,
+          backgroundColor: colors.surface,
+        }}
+      >
+        <Avatar uri={profile?.avatar_url} name={profile?.full_name} size={36} />
+        <Text numberOfLines={1} style={{ flex: 1, fontFamily: Fonts.body, fontSize: 16, color: colors.textMuted }}>
+          {trimmed || t('composer.prompt')}
+        </Text>
+        <View
+          style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: colors.gold, alignItems: 'center', justifyContent: 'center' }}
+        >
+          <Ionicons name="add" size={24} color={colors.background} />
+        </View>
+      </TouchableOpacity>
+    );
+  }
+
+  const fieldStyle = {
+    fontSize: 16,
+    fontFamily: Fonts.body,
+    color: colors.textPrimary,
+    backgroundColor: colors.surfaceAlt,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  } as const;
+
   return (
     <View
       style={{
         backgroundColor: colors.surface,
-        borderWidth: 1,
-        borderColor: colors.border,
-        borderRadius: 12,
-        padding: 16,
-        marginHorizontal: 20,
-        marginTop: 16,
+        borderRadius: 20,
+        padding: 14,
+        marginHorizontal: GUTTER,
       }}
     >
-      {/* ── Segmented control: Post / Poll ── */}
-      <View
-        style={{
-          flexDirection: 'row',
-          backgroundColor: colors.whiteOverlay10,
-          borderRadius: 8,
-          padding: 2,
-          marginBottom: 14,
-        }}
-      >
-        <TouchableOpacity
-          onPress={() => setComposerMode('post')}
-          activeOpacity={0.8}
-          style={{
-            flex: 1,
-            paddingVertical: 7,
-            borderRadius: 6,
-            alignItems: 'center',
-            backgroundColor: composerMode === 'post' ? colors.gold : 'transparent',
-          }}
-        >
-          <Text
-            style={{
-              fontFamily: Fonts.bodySemiBold,
-              fontSize: 13,
-              color: composerMode === 'post' ? colors.background : colors.textSecondary,
-            }}
-          >
-            {t('composer.tab_post')}
-          </Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          onPress={() => setComposerMode('poll')}
-          activeOpacity={0.8}
-          style={{
-            flex: 1,
-            paddingVertical: 7,
-            borderRadius: 6,
-            alignItems: 'center',
-            backgroundColor: composerMode === 'poll' ? colors.gold : 'transparent',
-          }}
-        >
-          <Text
-            style={{
-              fontFamily: Fonts.bodySemiBold,
-              fontSize: 13,
-              color: composerMode === 'poll' ? colors.background : colors.textSecondary,
-            }}
-          >
-            {t('composer.tab_poll')}
-          </Text>
-        </TouchableOpacity>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 12 }}>
+        <View style={{ flex: 1, backgroundColor: colors.background, borderRadius: 12 }}>
+          <Segmented
+            options={[
+              { value: 'post', label: t('composer.tab_post') },
+              { value: 'poll', label: t('composer.tab_poll') },
+            ]}
+            value={composerMode}
+            onChange={setComposerMode}
+          />
+        </View>
+        <View style={{ marginRight: -8 }}>
+          <IconButton icon="close" label={t('composer.close')} color={colors.textMuted} onPress={() => setOpen(false)} />
+        </View>
       </View>
 
-      {/* ════════════════════════════════════════════════════════
-          POST MODE — unchanged from original
-          ════════════════════════════════════════════════════════ */}
       {composerMode === 'post' ? (
         <>
-          <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
-            {/* Avatar */}
-            <View
-              style={{
-                width: 36,
-                height: 36,
-                borderRadius: 18,
-                backgroundColor: colors.surface,
-                borderWidth: 1,
-                borderColor: colors.border,
-                alignItems: 'center',
-                justifyContent: 'center',
-                overflow: 'hidden',
-              }}
-            >
-              {profile?.avatar_url ? (
-                <Image source={{ uri: profile.avatar_url }} style={{ width: 36, height: 36 }} />
-              ) : (
-                <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 12, color: colors.textPrimary }}>
-                  {initials}
-                </Text>
-              )}
-            </View>
+          <MentionInput
+            style={{
+              fontSize: 17,
+              lineHeight: 24,
+              fontFamily: Fonts.body,
+              color: colors.textPrimary,
+              minHeight: 96,
+              paddingHorizontal: 4,
+              textAlignVertical: 'top',
+            }}
+            multiline
+            autoFocus
+            maxLength={POST_MAX}
+            value={content}
+            onChangeText={setContent}
+            placeholder={t('composer.post_placeholder')}
+            placeholderTextColor={colors.textPlaceholder}
+          />
 
-            {/* Input with @mention support */}
-            <MentionInput
-              style={{
-                flex: 1,
-                marginLeft: 12,
-                fontSize: 15,
-                fontFamily: Fonts.body,
-                color: colors.textPrimary,
-                minHeight: 40,
-                textAlignVertical: 'top',
-              }}
-              multiline
-              maxLength={POST_MAX}
-              value={content}
-              onChangeText={setContent}
-              placeholder={t('composer.post_placeholder')}
-              placeholderTextColor={colors.textTertiary}
-            />
-          </View>
-
-          {/* Picked image preview */}
           {pickedImageUrl ? (
-            <View style={{ marginTop: 12, borderRadius: 8, overflow: 'hidden' }}>
-              <Image
-                source={{ uri: pickedImageUrl }}
-                style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: 8 }}
-                resizeMode="cover"
-              />
-              {/* Clear image button */}
-              <Pressable
-                onPress={() => setPickedImageUrl(null)}
-                hitSlop={8}
-                style={{
-                  position: 'absolute',
-                  top: 8,
-                  right: 8,
-                  width: 22,
-                  height: 22,
-                  borderRadius: 11,
-                  backgroundColor: colors.overlay,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <Ionicons name="close-circle" size={22} color={colors.textPrimary} />
-              </Pressable>
+            <View style={{ marginTop: 12, borderRadius: 14, overflow: 'hidden' }}>
+              <Image source={{ uri: pickedImageUrl }} style={{ width: '100%', aspectRatio: 4 / 3 }} resizeMode="cover" />
+              <View style={{ position: 'absolute', top: 6, right: 6, borderRadius: 22, backgroundColor: colors.overlay }}>
+                <IconButton icon="close" label={t('composer.close')} color="#FFFFFF" onPress={() => setPickedImageUrl(null)} />
+              </View>
             </View>
           ) : null}
 
           {/* Live YouTube preview — only when no image attached; image takes priority */}
-          {!pickedImageUrl && composerVideoId ? (
-            <YouTubePreview videoId={composerVideoId} size="compact" />
-          ) : null}
+          {!pickedImageUrl && composerVideoId ? <YouTubePreview videoId={composerVideoId} size="compact" /> : null}
 
-          {/* Topic selector */}
           {topicSelector}
 
-          <View
-            style={{
-              flexDirection: 'row',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              marginTop: 12,
-            }}
-          >
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              {content.length >= POST_WARN && (
-                <Text
-                  style={{
-                    fontFamily: Fonts.body,
-                    fontSize: 12,
-                    color: content.length > POST_MAX ? colors.error : content.length >= POST_MAX - 200 ? colors.gold : colors.textMuted,
-                  }}
-                >
-                  {t('post.char_counter', { count: content.length.toLocaleString(), max: POST_MAX.toLocaleString() })}
-                </Text>
-              )}
-
-              {/* Image attachment button — always visible */}
-              <Pressable
-                disabled={uploadingImage}
-                onPress={async () => {
-                  if (!user) return;
-                  setUploadingImage(true);
-                  const result = await pickAndUploadImage(user.id, 'posts', { aspect: [4, 3] });
-                  setUploadingImage(false);
-                  if ('error' in result) {
-                    Alert.alert(t('composer.could_not_attach_image'), result.error);
-                  } else if ('url' in result) {
-                    setPickedImageUrl(result.url);
-                  }
-                  // cancelled: no-op
-                }}
-                hitSlop={8}
-                style={({ pressed }) => ({ opacity: pressed || uploadingImage ? 0.5 : 1 })}
-              >
-                {uploadingImage ? (
-                  <ActivityIndicator color={colors.gold} size="small" />
-                ) : (
-                  <Ionicons name="image-outline" size={20} color={colors.gold} />
-                )}
-              </Pressable>
-            </View>
-
-            {/* Post button — always visible; disabled + 40% opacity until content exists */}
-            <Pressable
-              onPress={handlePost}
-              disabled={isPostDisabled}
-              style={{
-                backgroundColor: isPostDisabled ? colors.borderStrong : colors.gold,
-                borderRadius: 8,
-                paddingHorizontal: 16,
-                paddingVertical: 8,
-                minWidth: 60,
-                alignItems: 'center',
-                opacity: isPostDisabled ? 0.4 : 1,
-              }}
+          <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 10, marginLeft: -6 }}>
+            <IconButton
+              icon="image-outline"
+              label={t('composer.add_photo')}
+              color={colors.gold}
+              busy={uploadingImage}
+              onPress={handleAttach}
+            />
+            <Text
+              style={{ flex: 1, fontFamily: Fonts.body, fontSize: 13, color: content.length > POST_MAX - 200 ? colors.error : colors.textMuted }}
             >
-              {submitting ? (
-                <ActivityIndicator color={colors.overlay} size="small" />
-              ) : (
-                <Text
-                  style={{
-                    fontFamily: Fonts.bodyBold,
-                    fontSize: 13,
-                    color: isPostDisabled ? colors.overlay : colors.background,
-                  }}
-                >
-                  {t('composer.submit_post')}
-                </Text>
-              )}
-            </Pressable>
+              {content.length >= POST_WARN
+                ? t('post.char_counter', { count: content.length.toLocaleString(), max: POST_MAX.toLocaleString() })
+                : ''}
+            </Text>
+            <Button
+              compact
+              label={t('composer.submit_post')}
+              onPress={handlePost}
+              disabled={isPostDisabled || uploadingImage}
+              busy={submitting}
+            />
           </View>
         </>
       ) : (
-        /* ════════════════════════════════════════════════════════
-           POLL MODE
-           ════════════════════════════════════════════════════════ */
-        <View style={{ gap: 12 }}>
-          {/* ── Question input ── */}
-          <View>
-            <TextInput
-              multiline
-              maxLength={200}
-              value={pollQuestion}
-              onChangeText={setPollQuestion}
-              placeholder={t('composer.poll_question_placeholder')}
-              placeholderTextColor={colors.textTertiary}
-              style={{
-                fontSize: 15,
-                fontFamily: Fonts.body,
-                color: colors.textPrimary,
-                minHeight: 48,
-                textAlignVertical: 'top',
-                backgroundColor: colors.whiteOverlay4,
-                borderWidth: 1,
-                borderColor: colors.border,
-                borderRadius: 8,
-                padding: 10,
-              }}
-            />
-            <Text
-              style={{
-                fontFamily: Fonts.body,
-                fontSize: 11,
-                color: pollQuestion.length > 180 ? colors.error : colors.textTertiary,
-                textAlign: 'right',
-                marginTop: 3,
-              }}
-            >
+        <>
+          <TextInput
+            multiline
+            maxLength={200}
+            value={pollQuestion}
+            onChangeText={setPollQuestion}
+            placeholder={t('composer.poll_question_placeholder')}
+            placeholderTextColor={colors.textPlaceholder}
+            style={{ ...fieldStyle, minHeight: 64, textAlignVertical: 'top' }}
+          />
+          {pollQuestion.length > 160 ? (
+            <Text style={{ fontFamily: Fonts.body, fontSize: 13, color: colors.textMuted, textAlign: 'right', marginTop: 4 }}>
               {pollQuestion.length}/200
             </Text>
-          </View>
+          ) : null}
 
-          {/* ── Option inputs ── */}
           {pollOptions.map((opt, idx) => {
             const isDup = optionDuplicateIds.has(opt.id) && opt.label.trim().length > 0;
             return (
-              <View key={opt.id}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <View key={opt.id} style={{ marginTop: 8 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                   <TextInput
                     maxLength={80}
                     value={opt.label}
                     onChangeText={(v) => handleOptionChange(opt.id, v)}
                     placeholder={t('composer.option_placeholder', { number: idx + 1 })}
-                    placeholderTextColor={colors.textFaint}
-                    style={{
-                      flex: 1,
-                      fontSize: 14,
-                      fontFamily: Fonts.body,
-                      color: colors.textPrimary,
-                      backgroundColor: colors.whiteOverlay4,
-                      borderWidth: 1,
-                      borderColor: isDup ? colors.error : colors.border,
-                      borderRadius: 8,
-                      paddingHorizontal: 10,
-                      paddingVertical: 9,
-                    }}
+                    placeholderTextColor={colors.textPlaceholder}
+                    style={{ ...fieldStyle, flex: 1, borderWidth: 1, borderColor: isDup ? colors.error : 'transparent' }}
                   />
-                  {/* Delete button — hidden when only 2 options remain */}
                   {pollOptions.length > 2 ? (
-                    <TouchableOpacity
+                    <IconButton
+                      icon="close-circle"
+                      label={t('events.delete')}
+                      color={colors.textMuted}
                       onPress={() => handleRemoveOption(opt.id)}
-                      activeOpacity={0.7}
-                      hitSlop={8}
-                    >
-                      <Ionicons name="close-circle" size={22} color={colors.textTertiary} />
-                    </TouchableOpacity>
-                  ) : (
-                    <View style={{ width: 22 }} />
-                  )}
-                </View>
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    justifyContent: isDup ? 'space-between' : 'flex-end',
-                    alignItems: 'center',
-                    marginTop: 3,
-                  }}
-                >
-                  {isDup ? (
-                    <Text
-                      style={{ fontFamily: Fonts.body, fontSize: 11, color: colors.error }}
-                    >
-                      {t('composer.option_duplicate_error')}
-                    </Text>
+                    />
                   ) : null}
-                  <Text
-                    style={{
-                      fontFamily: Fonts.body,
-                      fontSize: 11,
-                      color: opt.label.length > 70 ? colors.error : colors.textFaint,
-                    }}
-                  >
-                    {opt.label.length}/80
-                  </Text>
                 </View>
+                {isDup ? (
+                  <Text style={{ fontFamily: Fonts.body, fontSize: 13, color: colors.error, marginTop: 4 }}>
+                    {t('composer.option_duplicate_error')}
+                  </Text>
+                ) : null}
               </View>
             );
           })}
 
-          {/* ── Add option — hidden at max 6 ── */}
           {pollOptions.length < 6 ? (
             <TouchableOpacity
               onPress={handleAddOption}
               activeOpacity={0.7}
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 6,
-                alignSelf: 'flex-start',
-                paddingVertical: 2,
-              }}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', height: 44 }}
             >
-              <Ionicons name="add-circle-outline" size={18} color={colors.gold} />
-              <Text
-                style={{ fontFamily: Fonts.bodySemiBold, fontSize: 13, color: colors.gold }}
-              >
-                {t('composer.add_option')}
-              </Text>
+              <Ionicons name="add" size={20} color={colors.gold} />
+              <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 15, color: colors.gold }}>{t('composer.add_option')}</Text>
             </TouchableOpacity>
           ) : null}
 
-          {/* ── Allow-multiple toggle ── */}
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              paddingVertical: 4,
-            }}
-          >
-            <Text
-              style={{ fontFamily: Fonts.body, fontSize: 14, color: colors.textPrimary }}
-            >
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 }}>
+            <Text style={{ flex: 1, fontFamily: Fonts.body, fontSize: 15, color: colors.textPrimary }}>
               {t('composer.allow_multiple')}
             </Text>
             <Switch
               value={allowMultiple}
               onValueChange={setAllowMultiple}
-              thumbColor={allowMultiple ? colors.gold : colors.textSecondary}
-              trackColor={{ false: colors.textFaint, true: colors.borderStrong }}
+              thumbColor="#FFFFFF"
+              trackColor={{ false: colors.whiteOverlay20, true: colors.gold }}
             />
           </View>
 
-          {/* ── Topic selector (same component, same behavior) ── */}
           {topicSelector}
 
-          {/* ── Submit ── */}
-          <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginTop: 2 }}>
-            <TouchableOpacity
-              onPress={handlePollPost}
-              disabled={!isPollValid || submittingPoll}
-              activeOpacity={0.8}
-              style={{
-                backgroundColor:
-                  isPollValid && !submittingPoll ? colors.gold : colors.borderStrong,
-                borderRadius: 8,
-                paddingHorizontal: 20,
-                paddingVertical: 9,
-                minWidth: 80,
-                alignItems: 'center',
-              }}
-            >
-              {submittingPoll ? (
-                <ActivityIndicator color={colors.overlay} size="small" />
-              ) : (
-                <Text
-                  style={{
-                    fontFamily: Fonts.bodyBold,
-                    fontSize: 13,
-                    color: isPollValid ? colors.background : colors.overlay,
-                  }}
-                >
-                  {t('composer.submit_poll')}
-                </Text>
-              )}
-            </TouchableOpacity>
-          </View>
-        </View>
+          <Button
+            compact
+            label={t('composer.submit_poll')}
+            onPress={handlePollPost}
+            disabled={!isPollValid}
+            busy={submittingPoll}
+            style={{ alignSelf: 'flex-end', marginTop: 12 }}
+          />
+        </>
       )}
     </View>
   );

@@ -2,6 +2,7 @@ import { View, Text } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { getLevelInfo } from '../lib/points';
 import { Fonts } from '../constants/fonts';
+import { useLanguage } from '../contexts/LanguageContext';
 import { useColors } from '../contexts/ThemeContext';
 
 interface LevelBadgeProps {
@@ -19,6 +20,7 @@ function formatCount(n: number): string {
 
 export default function LevelBadge({ points, size = 'medium' }: LevelBadgeProps) {
   const colors = useColors();
+  const { t } = useLanguage();
   const { level } = getLevelInfo(points);
   const isSmall = size === 'small';
 
@@ -45,7 +47,7 @@ export default function LevelBadge({ points, size = 'medium' }: LevelBadgeProps)
           color: colors.gold,
         }}
       >
-        {`Level ${level} · ${formatCount(points)} pts`}
+        {`${t('profile.level', { level })} · ${formatCount(points)} ${t('leaderboard.points_short')}`}
       </Text>
     </View>
   );

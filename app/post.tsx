@@ -11,7 +11,6 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useAuth } from '../contexts/AuthContext';
 import { useBlocks } from '../contexts/BlocksContext';
@@ -19,8 +18,11 @@ import { supabase } from '../lib/supabase';
 import { fetchPostById, fetchPollMeta } from '../lib/posts';
 import { fetchSavedIds, toggleSave } from '../lib/saves';
 import { PollWithMeta, PostWithAuthor } from '../types/database';
-import { Fonts } from '../constants/fonts';
+import ScreenHeader from '../components/ui/ScreenHeader';
+import { useLanguage } from '../contexts/LanguageContext';
 import { useColors } from '../contexts/ThemeContext';
+import IconButton from '../components/ui/IconButton';
+import { EmptyState } from '../components/ui/List';
 import PostCard from '../components/PostCard';
 import PollCard from '../components/PollCard';
 import CommentThread from '../components/CommentThread';
@@ -41,31 +43,15 @@ export default function PostScreen() {
   const [fetchError, setFetchError] = useState<string | 'not_found' | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const colors = useColors();
-
-  // ─── Missing id param guard ──────────────────────────────────────────────
-  if (!id) {
-    return (
-      <View style={{ flex: 1, backgroundColor: colors.background, paddingTop: insets.top }}>
-        <View style={{ paddingHorizontal: 20, paddingBottom: 8 }}>
-          <Pressable
-            onPress={() => router.back()}
-            hitSlop={8}
-            style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1, alignSelf: 'flex-start' })}
-          >
-            <Ionicons name="chevron-back" size={26} color={colors.textPrimary} />
-          </Pressable>
-        </View>
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 }}>
-          <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 15, color: colors.textPrimary }}>
-            Post not found.
-          </Text>
-        </View>
-      </View>
-    );
-  }
+  const { t } = useLanguage();
 
   // ─── On-mount fetch: post + like status ─────────────────────────────────
   useEffect(() => {
+    if (!id) {
+      setLoading(false);
+      setFetchError('not_found');
+      return;
+    }
     let cancelled = false;
 
     (async () => {
@@ -198,7 +184,7 @@ export default function PostScreen() {
             }
           : prev,
       );
-      Alert.alert('Could not update like', e instanceof Error ? e.message : 'Unknown error');
+      Alert.alert(t('community.could_not_update_like'), e instanceof Error ? e.message : t('common.unknown_error'));
     }
   };
 
@@ -211,7 +197,7 @@ export default function PostScreen() {
       await toggleSave('post', post.id, user.id, currentlySaved);
     } catch (e: unknown) {
       setIsSaved(currentlySaved);
-      Alert.alert('Could not update save', e instanceof Error ? e.message : 'Unknown error');
+      Alert.alert(t('community.could_not_update_save'), e instanceof Error ? e.message : t('common.unknown_error'));
     }
   };
 
@@ -221,7 +207,7 @@ export default function PostScreen() {
     const author = post.author;
     const authorDisplayName =
       author?.full_name ??
-      (author?.username ? `@${author.username}` : 'Legacy Member');
+      (author?.username ? `@${author.username}` : t('profile.legacy_member_fallback'));
     const content =
       post.content.length > 200
         ? post.content.slice(0, 200) + '…'
@@ -229,186 +215,79 @@ export default function PostScreen() {
 
     try {
       await Share.share({
-        message: `${authorDisplayName} on I Am Legacy: "${content}"`,
+        message: t('post.share_message', { name: authorDisplayName, content }),
       });
     } catch {
       // User dismissed share sheet — no-op
     }
   };
 
-  // ─── Top bar ─────────────────────────────────────────────────────────────
-  const topBar = (
-    <View
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        paddingTop: insets.top,
-        paddingHorizontal: 20,
-        paddingBottom: 12,
-      }}
-    >
-      <Pressable
-        onPress={() => router.back()}
-        hitSlop={8}
-        style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
-      >
-        <Ionicons name="chevron-back" size={26} color={colors.textPrimary} />
-      </Pressable>
+  const available = post && !fetchError && !isBlocked(post.user_id);
 
-      {post ? (
-        <Pressable
-          onPress={handleShare}
-          hitSlop={8}
-          style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
-        >
-          <Ionicons name="share-social-outline" size={22} color={colors.gold} />
-        </Pressable>
-      ) : (
-        <View style={{ width: 22 }} />
-      )}
-    </View>
-  );
-
-  // ─── Loading state ───────────────────────────────────────────────────────
-  if (loading) {
+  if (loading || !available) {
+    const missing = fetchError === 'not_found' || !fetchError;
     return (
       <View style={{ flex: 1, backgroundColor: colors.background }}>
-        {topBar}
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-          <ActivityIndicator color={colors.gold} size="large" />
-        </View>
-      </View>
-    );
-  }
-
-  // ─── Not-found state ─────────────────────────────────────────────────────
-  if (fetchError === 'not_found' || (post && isBlocked(post.user_id))) {
-    return (
-      <View style={{ flex: 1, backgroundColor: colors.background }}>
-        {topBar}
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 }}>
-          <Text
-            style={{
-              fontFamily: Fonts.bodySemiBold,
-              fontSize: 15,
-              color: colors.textPrimary,
-              textAlign: 'center',
-            }}
-          >
-            This post is no longer available.
-          </Text>
-          <Pressable
-            onPress={() => router.back()}
-            style={({ pressed }) => ({
-              marginTop: 20,
-              backgroundColor: colors.gold,
-              borderRadius: 8,
-              paddingHorizontal: 24,
-              paddingVertical: 10,
-              opacity: pressed ? 0.8 : 1,
-            })}
-          >
-            <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 14, color: colors.background }}>
-              Go back
-            </Text>
-          </Pressable>
-        </View>
-      </View>
-    );
-  }
-
-  // ─── Fetch error state (network / query failure) ─────────────────────────
-  if (fetchError) {
-    return (
-      <View style={{ flex: 1, backgroundColor: colors.background }}>
-        {topBar}
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 }}>
-          <Text
-            style={{
-              fontFamily: Fonts.bodySemiBold,
-              fontSize: 15,
-              color: colors.textPrimary,
-              textAlign: 'center',
-              marginBottom: 20,
-            }}
-          >
-            {fetchError}
-          </Text>
-          <Pressable
-            onPress={() => {
+        <ScreenHeader title={t('post.title')} />
+        {loading ? (
+          <ActivityIndicator color={colors.gold} size="large" style={{ marginTop: 64 }} />
+        ) : (
+          <EmptyState
+            icon={missing ? 'document-outline' : 'cloud-offline-outline'}
+            title={missing ? t('post.not_found') : fetchError!}
+            action={missing ? undefined : t('events.retry')}
+            onAction={() => {
               setLoading(true);
               setReloadKey((k) => k + 1);
             }}
-            style={({ pressed }) => ({
-              backgroundColor: colors.gold,
-              borderRadius: 8,
-              paddingHorizontal: 24,
-              paddingVertical: 10,
-              opacity: pressed ? 0.8 : 1,
-            })}
-          >
-            <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 14, color: colors.background }}>
-              Retry
-            </Text>
-          </Pressable>
-        </View>
+          />
+        )}
       </View>
     );
   }
 
-  // ─── Success state ───────────────────────────────────────────────────────
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      {topBar}
+      <ScreenHeader
+        title={t('post.title')}
+        right={<IconButton icon="share-outline" label={t('post.share')} onPress={handleShare} filled />}
+      />
       <KeyboardAvoidingView
-        style={{ flex: 1 }}
+        style={{ flex: 1, paddingBottom: insets.bottom }}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
-        >
-          {post && (
-            <>
-              {/* Dispatch by post_type: poll → PollCard, text → PostCard */}
-              {post.post_type === 'poll' && pollMeta !== null ? (
-                <PollCard
-                  post={post}
-                  pollMeta={pollMeta}
-                  currentUserId={user?.id}
-                  onVoteChange={setPollMeta}
-                  onDeleted={() => router.back()}
-                />
-              ) : (
-                <PostCard
-                  post={post}
-                  currentUserId={user?.id}
-                  isLiked={isLiked}
-                  onToggleLike={handleToggleLike}
-                  isSaved={isSaved}
-                  onToggleSave={handleToggleSave}
-                  onDeleted={() => router.back()}
-                  onOpenComments={() => {}}
-                  onOpenPost={() => {}}
-                  onEditPost={(p) => router.push(`/edit-post?id=${p.id}` as any)}
-                />
-              )}
-              <CommentThread
-                postId={post.id}
-                scrollable={false}
-                onCommentCountChange={(_postId, delta) => {
-                  setPost((prev) =>
-                    prev
-                      ? { ...prev, comments_count: Math.max(0, prev.comments_count + delta) }
-                      : prev,
-                  );
-                }}
+        <CommentThread
+          postId={post.id}
+          onCommentCountChange={(_postId, delta) => {
+            setPost((prev) =>
+              prev ? { ...prev, comments_count: Math.max(0, prev.comments_count + delta) } : prev,
+            );
+          }}
+          header={
+            post.post_type === 'poll' && pollMeta !== null ? (
+              <PollCard
+                post={post}
+                pollMeta={pollMeta}
+                currentUserId={user?.id}
+                onVoteChange={setPollMeta}
+                onDeleted={() => router.back()}
               />
-            </>
-          )}
-        </ScrollView>
+            ) : (
+              <PostCard
+                post={post}
+                currentUserId={user?.id}
+                isLiked={isLiked}
+                onToggleLike={handleToggleLike}
+                isSaved={isSaved}
+                onToggleSave={handleToggleSave}
+                onDeleted={() => router.back()}
+                onOpenComments={() => {}}
+                onOpenPost={() => {}}
+                onEditPost={(p) => router.push(`/edit-post?id=${p.id}` as any)}
+              />
+            )
+          }
+        />
       </KeyboardAvoidingView>
     </View>
   );

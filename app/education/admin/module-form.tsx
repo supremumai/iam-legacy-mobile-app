@@ -1,23 +1,16 @@
 import { useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  Switch,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Switch, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLanguage } from '../../../contexts/LanguageContext';
 import { useColors } from '../../../contexts/ThemeContext';
+import BottomBar from '../../../components/ui/BottomBar';
+import Button from '../../../components/ui/Button';
+import IconButton from '../../../components/ui/IconButton';
+import ScreenHeader from '../../../components/ui/ScreenHeader';
 import { Fonts } from '../../../constants/fonts';
+import { pageWidth } from '../../../constants/layout';
 import ActionSheet from '../../../components/ActionSheet';
 import {
   createModule,
@@ -145,30 +138,31 @@ export default function ModuleFormScreen() {
       style={{ flex: 1, backgroundColor: BG }}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
+      <ScreenHeader
+        title={isEdit ? t('education.admin_edit_module') : t('education.admin_new_module')}
+        right={
+          isEdit ? (
+            <>
+              <IconButton
+                icon="trash-outline"
+                label={t('education.admin_delete')}
+                onPress={() => setDeleteSheetVisible(true)}
+                color={colors.error}
+                filled
+              />
+            </>
+          ) : null
+        }
+      />
       <ScrollView
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}
+        contentContainerStyle={{ ...pageWidth, paddingBottom: insets.bottom + 40 }}
       >
-        {/* Header */}
-        <View style={{ paddingTop: insets.top + 16, paddingHorizontal: 20, paddingBottom: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <Pressable onPress={() => router.back()} hitSlop={8} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
-            <Ionicons name="arrow-back" size={24} color={GOLD} />
-          </Pressable>
-          <Text style={{ fontFamily: Fonts.heading, fontSize: 20, color: GOLD, flex: 1 }}>
-            {isEdit ? t('education.admin_edit_module') : t('education.admin_new_module')}
-          </Text>
-          {isEdit && (
-            <Pressable onPress={() => setDeleteSheetVisible(true)} hitSlop={8} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
-              <Ionicons name="trash-outline" size={20} color={colors.error} />
-            </Pressable>
-          )}
-        </View>
-
-        <View style={{ paddingHorizontal: 20, gap: 16 }}>
+        <View style={{ paddingHorizontal: 16, gap: 16 }}>
           {/* Title */}
           <View>
-            <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 12, color: colors.textMuted, marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.5 }}>
+            <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 14, color: colors.textMuted, marginBottom: 6 }}>
               {t('education.admin_field_title')} *
             </Text>
             <TextInput
@@ -178,22 +172,22 @@ export default function ModuleFormScreen() {
                 backgroundColor: colors.surface,
                 borderWidth: 1,
                 borderColor: titleError ? colors.error : colors.border,
-                borderRadius: 10,
+                borderRadius: 12,
                 paddingHorizontal: 14,
                 paddingVertical: 12,
                 fontFamily: Fonts.body,
-                fontSize: 15,
+                fontSize: 16,
                 color: colors.textPrimary,
               }}
               placeholderTextColor={colors.textFaint}
               placeholder={t('education.admin_field_title')}
             />
-            {!!titleError && <Text style={{ fontFamily: Fonts.body, fontSize: 12, color: colors.error, marginTop: 4 }}>{titleError}</Text>}
+            {!!titleError && <Text style={{ fontFamily: Fonts.body, fontSize: 13, color: colors.error, marginTop: 4 }}>{titleError}</Text>}
           </View>
 
           {/* Summary */}
           <View>
-            <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 12, color: colors.textMuted, marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.5 }}>
+            <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 14, color: colors.textMuted, marginBottom: 6 }}>
               {t('education.admin_field_summary')}
             </Text>
             <TextInput
@@ -206,11 +200,11 @@ export default function ModuleFormScreen() {
                 backgroundColor: colors.surface,
                 borderWidth: 1,
                 borderColor: colors.border,
-                borderRadius: 10,
+                borderRadius: 12,
                 paddingHorizontal: 14,
                 paddingVertical: 12,
                 fontFamily: Fonts.body,
-                fontSize: 15,
+                fontSize: 16,
                 color: colors.textPrimary,
                 minHeight: 96,
               }}
@@ -221,7 +215,7 @@ export default function ModuleFormScreen() {
 
           {/* Key Terms chip input */}
           <View>
-            <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 12, color: colors.textMuted, marginBottom: 8, textTransform: 'uppercase', letterSpacing: 0.5 }}>
+            <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 14, color: colors.textMuted, marginBottom: 8 }}>
               {t('education.admin_field_key_terms')}
             </Text>
             {/* Chips */}
@@ -233,7 +227,7 @@ export default function ModuleFormScreen() {
                     onPress={() => removeTerm(term)}
                     style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.surface, borderWidth: 1, borderColor: GOLD, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 }}
                   >
-                    <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 12, color: GOLD }}>{term}</Text>
+                    <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 13, color: GOLD }}>{term}</Text>
                     <Ionicons name="close" size={12} color={GOLD} />
                   </Pressable>
                 ))}
@@ -251,11 +245,11 @@ export default function ModuleFormScreen() {
                   backgroundColor: colors.surface,
                   borderWidth: 1,
                   borderColor: colors.border,
-                  borderRadius: 10,
+                  borderRadius: 12,
                   paddingHorizontal: 14,
                   paddingVertical: 10,
                   fontFamily: Fonts.body,
-                  fontSize: 14,
+                  fontSize: 15,
                   color: colors.textPrimary,
                 }}
                 placeholderTextColor={colors.textFaint}
@@ -264,7 +258,7 @@ export default function ModuleFormScreen() {
               <TouchableOpacity
                 onPress={addTerm}
                 activeOpacity={0.75}
-                style={{ width: 44, height: 44, borderRadius: 10, backgroundColor: colors.surface, borderWidth: 1, borderColor: GOLD, alignItems: 'center', justifyContent: 'center' }}
+                style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: colors.surface, borderWidth: 1, borderColor: GOLD, alignItems: 'center', justifyContent: 'center' }}
               >
                 <Ionicons name="add" size={20} color={GOLD} />
               </TouchableOpacity>
@@ -273,14 +267,14 @@ export default function ModuleFormScreen() {
 
           {/* Order */}
           <View>
-            <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 12, color: colors.textMuted, marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.5 }}>
+            <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 14, color: colors.textMuted, marginBottom: 6 }}>
               {t('education.admin_field_order')}
             </Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
               <TouchableOpacity
                 onPress={() => setOrderIndex((v) => Math.max(0, v - 1))}
                 activeOpacity={0.75}
-                style={{ width: 36, height: 36, borderRadius: 8, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' }}
+                style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' }}
               >
                 <Ionicons name="remove" size={18} color={colors.textPrimary} />
               </TouchableOpacity>
@@ -288,7 +282,7 @@ export default function ModuleFormScreen() {
               <TouchableOpacity
                 onPress={() => setOrderIndex((v) => v + 1)}
                 activeOpacity={0.75}
-                style={{ width: 36, height: 36, borderRadius: 8, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' }}
+                style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' }}
               >
                 <Ionicons name="add" size={18} color={colors.textPrimary} />
               </TouchableOpacity>
@@ -296,8 +290,8 @@ export default function ModuleFormScreen() {
           </View>
 
           {/* Published toggle */}
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12 }}>
-            <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 14, color: colors.textPrimary }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12 }}>
+            <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 15, color: colors.textPrimary }}>
               {t('education.admin_publish_toggle')}
             </Text>
             <Switch
@@ -307,30 +301,11 @@ export default function ModuleFormScreen() {
               thumbColor={isPublished ? GOLD : colors.textSecondary}
             />
           </View>
-
-          {/* Save & Set Up Video button */}
-          <TouchableOpacity
-            onPress={saving ? undefined : handleSave}
-            activeOpacity={0.8}
-            style={{
-              backgroundColor: GOLD,
-              borderRadius: 10,
-              paddingVertical: 14,
-              alignItems: 'center',
-              marginTop: 8,
-              opacity: saving ? 0.7 : 1,
-            }}
-          >
-            {saving ? (
-              <ActivityIndicator color={BG} size="small" />
-            ) : (
-              <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 15, color: BG }}>
-                {isEdit ? t('education.admin_save') : t('education.admin_save_and_continue')}
-              </Text>
-            )}
-          </TouchableOpacity>
         </View>
       </ScrollView>
+      <BottomBar>
+        <Button label={isEdit ? t('education.admin_save') : t('education.admin_save_and_continue')} onPress={handleSave} busy={saving} />
+      </BottomBar>
 
       <ActionSheet
         visible={deleteSheetVisible}

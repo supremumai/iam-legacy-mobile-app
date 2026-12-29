@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -13,7 +13,12 @@ import { useRouter } from 'expo-router';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase';
 import { Topic } from '../types/database';
+import ScreenHeader from '../components/ui/ScreenHeader';
+import { useLanguage } from '../contexts/LanguageContext';
+import { EmptyState } from '../components/ui/List';
+import Button from '../components/ui/Button';
 import { Fonts } from '../constants/fonts';
+import { GUTTER, pageWidth } from '../constants/layout';
 import { useColors } from '../contexts/ThemeContext';
 
 function formatCount(n: number): string {
@@ -29,6 +34,7 @@ export default function TopicsScreen() {
   const router = useRouter();
   const { user, profile, refreshProfile } = useAuth();
   const colors = useColors();
+  const { t } = useLanguage();
 
   const [topics, setTopics] = useState<Topic[]>([]);
   // Map of topic_id -> member count (all profiles, not just current user)
@@ -148,7 +154,7 @@ export default function TopicsScreen() {
             next.set(topic.id, (next.get(topic.id) ?? 0) + 1);
             return next;
           });
-          Alert.alert('Could not leave topic', leaveError.message);
+          Alert.alert(t('topics.could_not_leave'), leaveError.message);
         } else {
           refreshProfile();
         }
@@ -181,7 +187,7 @@ export default function TopicsScreen() {
             next.set(topic.id, Math.max(0, (next.get(topic.id) ?? 1) - 1));
             return next;
           });
-          Alert.alert('Could not join topic', joinError.message);
+          Alert.alert(t('topics.could_not_join'), joinError.message);
         } else {
           refreshProfile();
         }
@@ -200,71 +206,20 @@ export default function TopicsScreen() {
   if (!loading && error) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.background }}>
-        <View style={{ paddingTop: insets.top, paddingHorizontal: 20, paddingBottom: 8 }}>
-          <Pressable
-            onPress={() => router.back()}
-            hitSlop={8}
-            style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1, alignSelf: 'flex-start' })}
-          >
-            <Ionicons name="chevron-back" size={26} color={colors.textPrimary} />
-          </Pressable>
-        </View>
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 }}>
-          <Text
-            style={{
-              fontFamily: Fonts.bodySemiBold,
-              fontSize: 16,
-              color: colors.textPrimary,
-              marginBottom: 16,
-              textAlign: 'center',
-            }}
-          >
-            Could not load topics
-          </Text>
-          <Pressable
-            onPress={fetchData}
-            style={({ pressed }) => ({
-              backgroundColor: colors.gold,
-              borderRadius: 8,
-              paddingHorizontal: 24,
-              paddingVertical: 10,
-              opacity: pressed ? 0.8 : 1,
-            })}
-          >
-            <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 14, color: colors.background }}>Retry</Text>
-          </Pressable>
-        </View>
+        <ScreenHeader title={t('topics.title')} />
+        <EmptyState
+          icon="cloud-offline-outline"
+          title={t('topics.could_not_load')}
+          action={t('events.retry')}
+          onAction={fetchData}
+        />
       </View>
     );
   }
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      {/* Top bar */}
-      <View style={{ paddingTop: insets.top, paddingHorizontal: 20, paddingBottom: 8 }}>
-        <Pressable
-          onPress={() => router.back()}
-          hitSlop={8}
-          style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1, alignSelf: 'flex-start' })}
-        >
-          <Ionicons name="chevron-back" size={26} color={colors.textPrimary} />
-        </Pressable>
-      </View>
-
-      {/* Header */}
-      <View style={{ paddingHorizontal: 20, marginTop: 2 }}>
-        <Text style={{ fontFamily: Fonts.heading, fontSize: 24, color: colors.gold }}>Topics</Text>
-        <Text
-          style={{
-            fontFamily: Fonts.body,
-            fontSize: 14,
-            color: colors.textMuted,
-            marginTop: 4,
-          }}
-        >
-          Join topics to personalize your experience
-        </Text>
-      </View>
+      <ScreenHeader title={t('topics.title')} subtitle={t('topics.subtitle')} />
 
       {loading ? (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
@@ -274,131 +229,45 @@ export default function TopicsScreen() {
         <FlatList<Topic>
           data={topics}
           keyExtractor={(item) => item.id}
-          style={{ marginTop: 16 }}
-          contentContainerStyle={{
-            paddingHorizontal: 20,
-            paddingBottom: insets.bottom + 24,
-          }}
+          contentContainerStyle={{ ...pageWidth, paddingHorizontal: GUTTER, paddingTop: 8, paddingBottom: insets.bottom + 24 }}
           showsVerticalScrollIndicator={false}
-          ListEmptyComponent={
-            <View style={{ alignItems: 'center', paddingVertical: 40 }}>
-              <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 15, color: colors.textPrimary }}>
-                No topics yet
-              </Text>
-            </View>
-          }
+          ItemSeparatorComponent={() => <View style={{ height: 1, marginLeft: 56, backgroundColor: colors.borderSubtle }} />}
+          ListEmptyComponent={<EmptyState icon="pricetags-outline" title={t('topics.empty')} />}
           renderItem={({ item: topic }) => {
             const isJoined = joinedIds.has(topic.id);
-            const isSubmitting = submittingIds.has(topic.id);
             const count = memberCounts.get(topic.id) ?? 0;
-            const memberLabel = `${formatCount(count)} member${count === 1 ? '' : 's'}`;
-
             return (
-              <View
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  backgroundColor: colors.surface,
-                  borderWidth: 1,
-                  borderColor: colors.border,
-                  borderRadius: 12,
-                  padding: 16,
-                  marginBottom: 12,
-                }}
-              >
-                {/* Icon circle */}
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 }}>
                 <View
                   style={{
                     width: 44,
                     height: 44,
-                    borderRadius: 22,
+                    borderRadius: 12,
                     backgroundColor: colors.surfaceAlt,
-                    borderWidth: 1,
-                    borderColor: colors.border,
                     alignItems: 'center',
                     justifyContent: 'center',
-                    flexShrink: 0,
                   }}
                 >
-                  <Ionicons
-                    name={(topic.icon ?? 'ellipse-outline') as any}
-                    size={20}
-                    color={colors.gold}
-                  />
+                  <Ionicons name={(topic.icon ?? 'pricetag-outline') as any} size={20} color={colors.gold} />
                 </View>
-
-                {/* Middle: name + description + member count */}
-                <View style={{ flex: 1, marginLeft: 12 }}>
-                  <Text
-                    style={{
-                      fontFamily: Fonts.bodySemiBold,
-                      fontSize: 15,
-                      color: colors.textPrimary,
-                    }}
-                  >
-                    {topic.name}
-                  </Text>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 16, color: colors.textPrimary }}>{topic.name}</Text>
                   {topic.description ? (
-                    <Text
-                      numberOfLines={2}
-                      style={{
-                        fontFamily: Fonts.body,
-                        fontSize: 13,
-                        color: colors.textMuted,
-                        marginTop: 2,
-                      }}
-                    >
+                    <Text numberOfLines={2} style={{ fontFamily: Fonts.body, fontSize: 14, lineHeight: 20, color: colors.textSecondary }}>
                       {topic.description}
                     </Text>
                   ) : null}
-                  <Text
-                    style={{
-                      fontFamily: Fonts.body,
-                      fontSize: 12,
-                      color: colors.textTertiary,
-                      marginTop: 4,
-                    }}
-                  >
-                    {memberLabel}
+                  <Text style={{ fontFamily: Fonts.body, fontSize: 13, color: colors.textMuted }}>
+                    {count === 1 ? t('topics.one_member') : t('topics.count_members', { count: formatCount(count) })}
                   </Text>
                 </View>
-
-                {/* Join / Joined pill */}
-                <Pressable
-                  onPress={() => !isSubmitting && handleToggle(topic)}
-                  disabled={isSubmitting}
-                  style={
-                    isJoined
-                      ? {
-                          backgroundColor: colors.surface,
-                          borderWidth: 1,
-                          borderColor: colors.border,
-                          borderRadius: 999,
-                          paddingHorizontal: 16,
-                          paddingVertical: 8,
-                          opacity: isSubmitting ? 0.6 : 1,
-                          marginLeft: 12,
-                        }
-                      : {
-                          backgroundColor: colors.gold,
-                          borderRadius: 999,
-                          paddingHorizontal: 16,
-                          paddingVertical: 8,
-                          opacity: isSubmitting ? 0.6 : 1,
-                          marginLeft: 12,
-                        }
-                  }
-                >
-                  <Text
-                    style={
-                      isJoined
-                        ? { fontFamily: Fonts.bodySemiBold, fontSize: 13, color: colors.textPrimary }
-                        : { fontFamily: Fonts.bodyBold, fontSize: 13, color: colors.background }
-                    }
-                  >
-                    {isJoined ? 'Joined' : 'Join'}
-                  </Text>
-                </Pressable>
+                <Button
+                  compact
+                  label={isJoined ? t('topics.joined') : t('topics.join')}
+                  variant={isJoined ? 'secondary' : 'primary'}
+                  disabled={submittingIds.has(topic.id)}
+                  onPress={() => handleToggle(topic)}
+                />
               </View>
             );
           }}

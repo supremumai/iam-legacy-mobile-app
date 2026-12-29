@@ -217,3 +217,11 @@ export async function awardPointsIfFirstThreeStar(userId: string, playId: string
     .update({ points: (profile.points ?? 0) + 50 })
     .eq('id', userId);
 }
+
+/** Stars out of three for a rating as the table stores it. */
+export function ratingToNum(rating: string | null | undefined): number {
+  if (rating === 'deal_maker') return 3;
+  if (rating === 'casi') return 2;
+  if (rating === 'riesgoso') return 1;
+  return 0;
+}

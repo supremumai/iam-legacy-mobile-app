@@ -34,7 +34,10 @@
     "update_status_load_logs": "Load Logs",
     "update_status_logs_empty": "No log entries found.",
     "section_admin": "Admin",
-    "update_status_row": "Update Status"
+    "update_status_row": "Update Status",
+    "section_app": "App",
+    "section_support": "Help and information",
+    "save_changes": "Save changes"
   },
   "common": {
     "cancel": "Cancel",
@@ -45,7 +48,9 @@
     "filter_all": "All",
     "error_title": "Error",
     "yes": "Yes",
-    "no": "No"
+    "no": "No",
+    "search": "Search…",
+    "no_results": "No results"
   },
   "create_event": {
     "title_create": "Create Event",
@@ -117,7 +122,11 @@
     "no_courses_yet": "No courses yet",
     "one_module": "1 module",
     "count_modules": "%{count} modules",
-    "see_more": "See more"
+    "see_more": "See more",
+    "good_morning": "Good morning",
+    "good_afternoon": "Good afternoon",
+    "good_evening": "Good evening",
+    "see_all": "See all"
   },
   "composer": {
     "tab_post": "Post",
@@ -133,7 +142,10 @@
     "add_option": "Add option",
     "allow_multiple": "Allow multiple answers",
     "submit_poll": "Publish",
-    "could_not_publish_poll": "Could not publish poll"
+    "could_not_publish_poll": "Could not publish poll",
+    "prompt": "Share something with the community…",
+    "add_photo": "Add photo",
+    "close": "Close"
   },
   "community": {
     "title": "Community",
@@ -158,7 +170,11 @@
     "poll_closes_under_1h_suffix": " · closes in less than 1h",
     "poll_closes_in_hours_suffix": " · closes in %{hours}h",
     "poll_closes_in_days_suffix": " · closes in %{days}d",
-    "could_not_vote": "Could not vote"
+    "could_not_vote": "Could not vote",
+    "like": "Like",
+    "comments": "Comments",
+    "save": "Save",
+    "options": "Options"
   },
   "drawer": {
     "greeting_fallback": "there",
@@ -173,7 +189,14 @@
     "about": "About",
     "privacy_policy": "Privacy Policy",
     "terms_of_use": "Terms of Use",
-    "log_out": "Log Out"
+    "log_out": "Log Out",
+    "home": "Home",
+    "topics": "Topics",
+    "settings": "Settings",
+    "menu": "Open menu",
+    "profile": "View profile",
+    "main_section": "Main",
+    "explore_section": "Explore"
   },
   "invite": {
     "title": "Invite Friends",
@@ -284,7 +307,8 @@
     "error_title": "Error",
     "error_generic": "Could not update admin status.",
     "error_last_admin": "This is the only admin. Promote someone else first.",
-    "error_no_permission": "You don't have permission to do this."
+    "error_no_permission": "You don't have permission to do this.",
+    "admin_switch": "Admin"
   },
   "saved": {
     "title": "Saved",
@@ -293,7 +317,9 @@
     "empty_title": "No saved items yet",
     "empty_body": "Bookmark posts, events, and videos to find them here.",
     "could_not_remove": "Could not remove save",
-    "could_not_open_video": "Could not open video"
+    "could_not_open_video": "Could not open video",
+    "remove": "Remove from saved",
+    "section_posts": "Posts"
   },
   "profile": {
     "could_not_load": "Could not load profile",
@@ -308,7 +334,11 @@
     "action_settings": "Settings",
     "about_section": "About",
     "bio_empty": "Add a bio to tell the community who you are.",
-    "add_bio": "Add bio"
+    "add_bio": "Add bio",
+    "stat_points": "Points",
+    "edit_profile": "Edit profile",
+    "options": "Options",
+    "level": "Level %{level}"
   },
   "education": {
     "title": "Education",
@@ -388,7 +418,7 @@
     "admin_new_module": "New Module",
     "admin_edit_track": "Edit Track",
     "admin_edit_course": "Edit Course",
-    "admin_edit_module": "Edit Module",
+    "admin_edit_module": "Edit module",
     "admin_delete": "Delete",
     "admin_delete_track_warn": "This will permanently delete all courses and modules inside.",
     "admin_delete_course_warn": "This will permanently delete all modules inside.",
@@ -411,15 +441,38 @@
     "admin_delete_question": "Delete Question",
     "admin_delete_question_confirm": "Delete this quiz question?",
     "tab_courses": "Courses",
-    "tab_simulator": "Simulator"
+    "tab_simulator": "Simulator",
+    "module_n": "Module %{n}",
+    "admin_module_options": "Module options",
+    "admin_move_up": "Move up",
+    "admin_move_down": "Move down"
   },
   "post": {
     "char_counter": "%{count} / %{max}",
-    "char_limit_exceeded": "Post is too long"
+    "char_limit_exceeded": "Post is too long",
+    "title": "Post",
+    "not_found": "This post is no longer available.",
+    "share": "Share",
+    "share_message": "%{name} on I Am Legacy: \"%{content}\"",
+    "no_edit_access": "You don't have access to edit this post.",
+    "could_not_update": "Could not update post",
+    "change_photo": "Change photo",
+    "remove_photo": "Remove photo"
   },
   "comment": {
     "char_counter": "%{count} / %{max}",
-    "char_limit_exceeded": "Comment is too long"
+    "char_limit_exceeded": "Comment is too long",
+    "title": "Comments",
+    "empty": "No comments yet",
+    "empty_body": "Be the first to comment.",
+    "reply": "Reply",
+    "replying_to": "Replying to %{name}",
+    "write_reply": "Write a reply…",
+    "write_comment": "Add a comment…",
+    "send": "Send",
+    "delete": "Delete comment",
+    "could_not_comment": "Could not comment",
+    "could_not_delete": "Could not delete"
   },
   "add_resource": {
     "title": "Share a Video",
@@ -446,7 +499,7 @@
     "admin_new_deal": "+ New Deal",
     "draft_badge": "Draft",
     "price_label": "Price",
-    "stage1_title": "La Corazonada",
+    "stage1_title": "Gut Call",
     "stage1_question": "Does your gut say build?",
     "stage1_yes": "Yes, build",
     "stage1_no": "No, pass",
@@ -477,7 +530,7 @@
     "stage3_results_btn": "See the numbers",
     "stage4_title": "The Numbers",
     "stage4_badge": "Numbers",
-    "stage4_counter_label": "El Contador",
+    "stage4_counter_label": "Estimated profit",
     "stage4_build_sqft": "Build Size",
     "stage4_holding": "Holding Period",
     "stage4_sale_price": "Sale Price",
@@ -489,7 +542,7 @@
     "stage4_closing_cost": "Closing Costs",
     "stage4_gross_profit": "Gross Profit (pre-loan)",
     "stage4_continue": "Continue to Loan",
-    "stage5_title": "El Préstamo",
+    "stage5_title": "The Loan",
     "stage5_badge": "Loan",
     "stage5_down_pct": "Down Payment",
     "stage5_loan_amount": "Loan Amount",
@@ -498,7 +551,7 @@
     "stage5_out_of_pocket": "Out of Pocket",
     "stage5_net_profit": "Net Profit",
     "stage5_continue": "Draw Your Card",
-    "stage6_title": "Tarjeta Sorpresa",
+    "stage6_title": "Surprise Card",
     "stage6_badge": "Surprise",
     "stage6_flip_hint": "Tap to reveal",
     "stage6_impact_add": "+$%{amount} windfall",
@@ -509,7 +562,7 @@
     "stage6_no_card": "No surprise this round",
     "stage6_no_card_sub": "The market is calm — continue to your verdict.",
     "stage6_continue": "Continue to Verdict",
-    "stage7_title": "El Veredicto",
+    "stage7_title": "The Verdict",
     "stage7_badge": "Verdict",
     "stage7_question": "After all the data — what's your call?",
     "stage7_build": "BUILD IT",
@@ -622,7 +675,13 @@
     "no_deals_member": "No deals available yet. Check back soon.",
     "admin_impact_cost_increase": "Cost increase",
     "admin_impact_value_change": "Value change",
-    "admin_impact_info": "Info only"
+    "admin_impact_info": "Info only",
+    "step_of": "Step %{step} of %{total}",
+    "decrease": "Decrease",
+    "increase": "Increase",
+    "stage2_research": "Research",
+    "admin_expert_section": "Expert Analysis",
+    "admin_fact_n": "Fact %{n}"
   },
   "moderation": {
     "report": "Report",
@@ -701,6 +760,45 @@
     "reset_done": "Your password has been updated.",
     "reset_continue": "Continue",
     "reset_back": "Go back",
-    "reset_link_invalid": "This reset link is invalid or has expired. Use \"Forgot Password?\" on the sign-in screen to get a new one."
+    "reset_link_invalid": "This reset link is invalid or has expired. Use \"Forgot Password?\" on the sign-in screen to get a new one.",
+    "email_password_required": "Email and password are required.",
+    "enter_email_first": "Enter your email address above, then tap Forgot Password.",
+    "welcome_back": "Welcome Back",
+    "sign_in_subtitle": "Sign in to your account",
+    "forgot_password": "Forgot Password?",
+    "reset_sent": "Password reset email sent. Check your inbox.",
+    "no_account": "Don't have an account?",
+    "get_started": "Get Started",
+    "tagline": "Build Your Legacy",
+    "welcome_body": "Join a community of serious investors, entrepreneurs and leaders."
+  },
+  "topics": {
+    "title": "Topics",
+    "subtitle": "Join topics to personalize your experience",
+    "could_not_load": "Could not load topics",
+    "one_member": "1 member",
+    "count_members": "%{count} members",
+    "join": "Join",
+    "joined": "Joined",
+    "could_not_join": "Could not join topic",
+    "could_not_leave": "Could not leave topic",
+    "empty": "No topics available"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "could_not_load": "Could not load notifications",
+    "empty": "No notifications yet",
+    "empty_body": "When someone likes or comments on your posts, you'll see it here.",
+    "liked_post": " liked your post",
+    "commented_post": " commented on your post",
+    "mentioned_you": " mentioned you in a post",
+    "replied_comment": " replied to your comment"
+  },
+  "leaderboard": {
+    "title": "Leaderboard",
+    "subtitle": "All-time community ranking",
+    "could_not_load": "Could not load the leaderboard",
+    "empty": "No rankings yet",
+    "points_short": "pts"
   }
 }

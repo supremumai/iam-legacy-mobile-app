@@ -3,7 +3,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import ScreenHeader from '../components/ui/ScreenHeader';
 import { Fonts } from '../constants/fonts';
+import { pageWidth } from '../constants/layout';
 import { useColors } from '../contexts/ThemeContext';
 import { useLanguage } from '../contexts/LanguageContext';
 
@@ -15,38 +17,13 @@ export default function PrivacyScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      {/* Header */}
-      <View
-        style={{
-          paddingTop: insets.top + 12,
-          paddingHorizontal: 20,
-          paddingBottom: 12,
-          flexDirection: 'row',
-          alignItems: 'center',
-          borderBottomWidth: 1,
-          borderBottomColor: colors.border,
-        }}
-      >
-        <TouchableOpacity onPress={() => router.back()} activeOpacity={0.7} hitSlop={8}>
-          <Ionicons name="chevron-back" size={24} color={colors.textPrimary} />
-        </TouchableOpacity>
-        <Text
-          style={{
-            fontFamily: Fonts.bodySemiBold,
-            fontSize: 17,
-            color: colors.textPrimary,
-            marginLeft: 8,
-          }}
-        >
-          {t('legal.privacy_title')}
-        </Text>
-      </View>
+      <ScreenHeader title={t('legal.privacy_title')} />
 
       <ScrollView
-        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 24, paddingBottom: insets.bottom + 40 }}
+        contentContainerStyle={{ ...pageWidth, paddingHorizontal: 16, paddingTop: 24, paddingBottom: insets.bottom + 40 }}
         showsVerticalScrollIndicator={false}
       >
-        <Text style={{ fontFamily: Fonts.body, fontSize: 12, color: colors.textMuted, marginBottom: 24 }}>
+        <Text style={{ fontFamily: Fonts.body, fontSize: 13, color: colors.textMuted, marginBottom: 24 }}>
           {t('legal.last_updated')}
         </Text>
 
@@ -104,7 +81,7 @@ function Section({
       <Text
         style={{
           fontFamily: Fonts.bodySemiBold,
-          fontSize: 15,
+          fontSize: 16,
           color: colors.textPrimary,
           marginBottom: 8,
         }}
@@ -114,9 +91,9 @@ function Section({
       <Text
         style={{
           fontFamily: Fonts.body,
-          fontSize: 14,
+          fontSize: 15,
           color: colors.textSecondary,
-          lineHeight: 22,
+          lineHeight: 24,
         }}
       >
         {children}

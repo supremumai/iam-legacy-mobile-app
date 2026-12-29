@@ -1,7 +1,6 @@
-﻿import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, Image, ScrollView, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../../contexts/AuthContext';
 import { useLanguage } from '../../../contexts/LanguageContext';
 import { useAdminInEducation } from '../../../hooks/useAdminInEducation';
@@ -12,6 +11,12 @@ import {
   CourseDetailResult,
   EduModule,
 } from '../../../lib/education';
+import BottomBar from '../../../components/ui/BottomBar';
+import Button from '../../../components/ui/Button';
+import IconButton from '../../../components/ui/IconButton';
+import { EmptyState } from '../../../components/ui/List';
+import ScreenHeader from '../../../components/ui/ScreenHeader';
+import { GUTTER, pageWidth } from '../../../constants/layout';
 import { Fonts } from '../../../constants/fonts';
 import { useColors } from '../../../contexts/ThemeContext';
 import ModuleRow from '../../../components/education/ModuleRow';
@@ -97,222 +102,77 @@ export default function CourseDetailScreen() {
     handleModulePress(next.id);
   };
 
-  if (loading) {
-    return (
-      <View style={{ flex: 1, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center' }}>
-        <ActivityIndicator color={colors.gold} size="large" />
-      </View>
-    );
-  }
-
-  if (error || !result?.course) {
+  if (loading || error || !result?.course) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.background }}>
-        <TouchableOpacity
-          onPress={() => router.back()}
-          activeOpacity={0.7}
-          style={{ paddingHorizontal: 20, paddingTop: 56, paddingBottom: 16 }}
-        >
-          <Ionicons name="arrow-back" size={24} color={colors.gold} />
-        </TouchableOpacity>
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 }}>
-          <Text
-            style={{
-              fontFamily: Fonts.bodySemiBold,
-              fontSize: 16,
-              color: colors.textPrimary,
-              marginBottom: 16,
-              textAlign: 'center',
-            }}
-          >
-            {t('education.could_not_load_course')}
-          </Text>
-          <Pressable
-            onPress={() => { setLoading(true); load(); }}
-            style={{ backgroundColor: colors.gold, borderRadius: 8, paddingHorizontal: 24, paddingVertical: 10 }}
-          >
-            <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 14, color: colors.background }}>
-              {t('events.retry')}
-            </Text>
-          </Pressable>
-        </View>
+        <ScreenHeader />
+        {loading ? (
+          <ActivityIndicator color={colors.gold} size="large" style={{ marginTop: 64 }} />
+        ) : (
+          <EmptyState
+            icon="school-outline"
+            title={t('education.could_not_load_course')}
+            action={t('events.retry')}
+            onAction={() => { setLoading(true); load(); }}
+          />
+        )}
       </View>
     );
   }
 
   const { course, modules, progressMap, enrollment, trackTitle } = result;
-  const progressPct = enrollment?.progress_percent ?? 0;
-  const hasStarted = progressPct > 0;
+  const progressPct = Math.min(Math.max(enrollment?.progress_percent ?? 0, 0), 100);
   const modulesDone = Object.values(progressMap).filter((p) => p.quiz_passed).length;
-  const barWidth = `${Math.min(Math.max(progressPct, 0), 100)}%` as const;
-  const trackIcon = getTrackIcon(trackTitle ?? '');
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <ScrollView showsVerticalScrollIndicator={false}>
-        {/* Back button */}
-        <TouchableOpacity
-          onPress={() => router.back()}
-          activeOpacity={0.7}
-          style={{ paddingHorizontal: 20, paddingTop: 56, paddingBottom: 8 }}
-        >
-          <Ionicons name="arrow-back" size={24} color={colors.gold} />
-        </TouchableOpacity>
-
-        {/* Thumbnail hero — full-width above the card, ~100 tall */}
-        {!!course.thumbnail_url && (
-          <View style={{ marginHorizontal: 20, marginBottom: 12, borderRadius: 12, overflow: 'hidden', height: 100 }}>
+      <ScreenHeader
+        title={trackTitle ?? undefined}
+        right={
+          isAdmin ? (
+            <IconButton
+              icon="create-outline"
+              label={t('education.admin_edit_course')}
+              onPress={() => router.push(`/education/admin/course-form?id=${course.id}` as any)}
+              filled
+            />
+          ) : null
+        }
+      />
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ ...pageWidth, paddingBottom: 24 }}>
+        <View style={{ paddingHorizontal: GUTTER, paddingTop: 4 }}>
+          {course.thumbnail_url ? (
             <Image
               source={{ uri: course.thumbnail_url }}
-              style={{ width: '100%', height: 100 }}
+              style={{ width: '100%', aspectRatio: 2.2, borderRadius: 16, marginBottom: 18, backgroundColor: colors.surface }}
               resizeMode="cover"
             />
-            <View
-              style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: 36, backgroundColor: 'rgba(0,0,0,0.35)' }}
-              pointerEvents="none"
-            />
+          ) : null}
+          <Text
+            accessibilityRole="header"
+            style={{ fontFamily: Fonts.heading, fontSize: 26, lineHeight: 34, color: colors.textPrimary }}
+          >
+            {course.title}
+          </Text>
+          <Text style={{ fontFamily: Fonts.body, fontSize: 14, color: colors.textMuted, marginTop: 4 }}>
+            {[
+              course.difficulty ? difficultyLabel(course.difficulty, t) : null,
+              t('education.course_modules_complete', { done: modulesDone, total: modules.length }),
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </Text>
+          <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.surfaceAlt, marginTop: 12, overflow: 'hidden' }}>
+            <View style={{ height: '100%', width: `${progressPct}%`, backgroundColor: colors.gold }} />
           </View>
-        )}
-
-        {/* Hero card */}
-        <View
-          style={{
-            marginHorizontal: 20,
-            marginBottom: 24,
-            borderRadius: 16,
-            borderWidth: 0.5,
-            borderColor: colors.border,
-            backgroundColor: colors.surface,
-            padding: 20,
-          }}
-        >
-          {/* Top row: track icon + difficulty badge / course title */}
-          <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 14, marginBottom: 16 }}>
-            <View
-              style={{
-                width: 48,
-                height: 48,
-                borderRadius: 12,
-                backgroundColor: colors.borderSubtle,
-                alignItems: 'center',
-                justifyContent: 'center',
-                flexShrink: 0,
-              }}
-            >
-              <Ionicons name={trackIcon as any} size={24} color={colors.gold} />
-            </View>
-
-            {isAdmin && (
-              <TouchableOpacity
-                onPress={() => router.push(`/education/admin/course-form?id=${course.id}` as any)}
-                activeOpacity={0.7}
-                hitSlop={10}
-                accessibilityLabel={t('education.admin_edit_course')}
-                style={{ position: 'absolute', top: 0, right: 0, zIndex: 1 }}
-              >
-                <Ionicons name="create-outline" size={20} color={colors.gold} />
-              </TouchableOpacity>
-            )}
-
-            <View style={{ flex: 1, paddingRight: isAdmin ? 28 : 0 }}>
-              {!!course.difficulty && (
-                <View
-                  style={{
-                    alignSelf: 'flex-start',
-                    backgroundColor: colors.borderSubtle,
-                    borderRadius: 99,
-                    paddingHorizontal: 10,
-                    paddingVertical: 3,
-                    marginBottom: 6,
-                  }}
-                >
-                  <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 11, color: colors.gold }}>
-                    {difficultyLabel(course.difficulty, t)}
-                  </Text>
-                </View>
-              )}
-              <Text
-                style={{
-                  fontFamily: Fonts.heading,
-                  fontSize: 20,
-                  color: colors.textPrimary,
-                  lineHeight: 26,
-                }}
-                numberOfLines={3}
-              >
-                {course.title}
-              </Text>
-            </View>
-          </View>
-
-          {/* Description */}
-          {!!course.description && (
-            <Text
-              style={{
-                fontFamily: Fonts.body,
-                fontSize: 14,
-                color: colors.textMuted,
-                lineHeight: 20,
-                marginBottom: 16,
-              }}
-            >
+          {course.description ? (
+            <Text style={{ fontFamily: Fonts.body, fontSize: 16, lineHeight: 24, color: colors.textSecondary, marginTop: 16 }}>
               {course.description}
             </Text>
-          )}
-
-          {/* Progress bar */}
-          <View
-            style={{
-              height: 5,
-              borderRadius: 3,
-              backgroundColor: colors.whiteOverlay10,
-              marginBottom: 8,
-              overflow: 'hidden',
-            }}
-          >
-            {progressPct > 0 && (
-              <View
-                style={{
-                  height: '100%',
-                  width: barWidth,
-                  borderRadius: 3,
-                  backgroundColor: colors.gold,
-                }}
-              />
-            )}
-          </View>
-
-          {/* Progress count */}
-          <Text
-            style={{
-              fontFamily: Fonts.body,
-              fontSize: 12,
-              color: colors.textTertiary,
-              marginBottom: 16,
-            }}
-          >
-            {t('education.course_modules_complete', { done: modulesDone, total: modules.length })}
-          </Text>
-
-          {/* Start / Continue button */}
-          <TouchableOpacity
-            onPress={handleStartOrContinue}
-            activeOpacity={0.8}
-            style={{
-              backgroundColor: colors.gold,
-              borderRadius: 10,
-              paddingVertical: 14,
-              alignItems: 'center',
-            }}
-          >
-            <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 15, color: colors.background }}>
-              {hasStarted ? t('education.continue_course') : t('education.start_course')}
-            </Text>
-          </TouchableOpacity>
+          ) : null}
         </View>
 
-        {/* Module timeline list */}
-        <View style={{ paddingBottom: 48 }}>
+        <View style={{ marginTop: 20 }}>
           {modules.map((mod, i) => {
             const status = getModuleStatus(modules, i, progressMap, isAdmin);
             return (
@@ -332,28 +192,25 @@ export default function CourseDetailScreen() {
               />
             );
           })}
-
-          {isAdmin && (
-            <TouchableOpacity
-              onPress={() => router.push(`/education/admin/module-form?course_id=${courseId}` as any)}
-              activeOpacity={0.75}
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 8,
-                paddingHorizontal: 20,
-                paddingVertical: 14,
-                marginTop: 4,
-              }}
-            >
-              <Ionicons name="add-circle-outline" size={20} color={colors.gold} />
-              <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 14, color: colors.gold }}>
-                {t('education.admin_new_module')}
-              </Text>
-            </TouchableOpacity>
-          )}
         </View>
+        {isAdmin ? (
+          <Button
+            label={t('education.admin_new_module')}
+            icon="add"
+            variant="secondary"
+            onPress={() => router.push(`/education/admin/module-form?course_id=${courseId}` as any)}
+            style={{ marginHorizontal: GUTTER, marginTop: 8 }}
+          />
+        ) : null}
       </ScrollView>
+      {modules.length > 0 ? (
+        <BottomBar>
+          <Button
+            label={progressPct > 0 ? t('education.continue_course') : t('education.start_course')}
+            onPress={handleStartOrContinue}
+          />
+        </BottomBar>
+      ) : null}
     </View>
   );
 }

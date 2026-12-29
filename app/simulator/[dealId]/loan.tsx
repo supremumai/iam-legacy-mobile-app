@@ -1,22 +1,13 @@
 import { useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  ScrollView,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
-import { SimModal } from '../../../components/SimModal';
+import { Text, TouchableOpacity, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
 import { useLanguage } from '../../../contexts/LanguageContext';
 import { useColors } from '../../../contexts/ThemeContext';
+import SimStage from '../../../components/SimStage';
+import Button from '../../../components/ui/Button';
 import { Fonts } from '../../../constants/fonts';
 import { fetchPlay, updatePlay } from '../../../lib/simulator';
 import { calcLoan, LOAN_ANNUAL_RATE, LOAN_POINTS } from '../../../lib/simMath';
-
-const CARD_BG = '#1c1a14';
 
 function fmt(n: number) {
   return '$' + Math.round(n).toLocaleString();
@@ -27,7 +18,6 @@ const DOWN_PCT_OPTIONS = [5, 10, 15, 20, 25, 30, 40, 50];
 export default function LoanScreen() {
   const { dealId, playId } = useLocalSearchParams<{ dealId: string; playId: string }>();
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const { t } = useLanguage();
   const colors = useColors();
   const GOLD = colors.gold;
@@ -51,13 +41,7 @@ export default function LoanScreen() {
       .finally(() => setLoading(false));
   }, [playId]);
 
-  if (loading) {
-    return (
-      <View style={{ flex: 1, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center' }}>
-        <ActivityIndicator color={GOLD} size="large" />
-      </View>
-    );
-  }
+  if (loading) return <SimStage step={5} title={t('simulator.stage5_title')} loading />;
 
   const downPct = DOWN_PCT_OPTIONS[downPctIdx] / 100;
   const purchasePrice = numbers.purchase_price ?? 0;
@@ -93,101 +77,73 @@ export default function LoanScreen() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <SimModal visible={!!errorMsg} message={errorMsg ?? ''} onClose={() => setErrorMsg(null)} />
-      {/* Header */}
-      <View style={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <TouchableOpacity onPress={() => router.back()} hitSlop={12} style={{ padding: 4 }}>
-          <Ionicons name="arrow-back" size={24} color={GOLD} />
-        </TouchableOpacity>
-        <Text style={{ fontFamily: Fonts.heading, fontSize: 20, color: GOLD, flex: 1 }}>
-          {t('simulator.stage5_title')}
+    <SimStage
+      step={5}
+      title={t('simulator.stage5_title')}
+      error={errorMsg}
+      onCloseError={() => setErrorMsg(null)}
+      footer={<Button label={t('simulator.stage5_continue')} onPress={handleContinue} busy={saving} />}
+    >
+      {/* Net profit counter */}
+      <View style={{ backgroundColor: colors.surface, borderRadius: 16, padding: 20, marginBottom: 24, borderWidth: 1, borderColor: GOLD + '40' }}>
+        <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 12, color: GOLD, marginBottom: 8 }}>
+          {t('simulator.stage5_net_profit')}
         </Text>
-        <View style={{ backgroundColor: GOLD, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4 }}>
-          <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 11, color: colors.background, textTransform: 'uppercase', letterSpacing: 1 }}>
-            {t('simulator.stage5_badge')}
-          </Text>
+        <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 36, color: profitColor, marginBottom: 12 }}>
+          {netProfitCalc < 0 ? '-' : '+'}{fmt(Math.abs(netProfitCalc))}
+        </Text>
+        <View style={{ height: 8, backgroundColor: colors.surface, borderRadius: 4, overflow: 'hidden' }}>
+          <View style={{ width: `${barPct}%`, height: '100%', backgroundColor: profitColor, borderRadius: 4 }} />
         </View>
       </View>
 
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: insets.bottom + 24 }} showsVerticalScrollIndicator={false}>
-        {/* Net profit counter */}
-        <View style={{ backgroundColor: CARD_BG, borderRadius: 16, padding: 20, marginBottom: 24, borderWidth: 1, borderColor: GOLD + '40' }}>
-          <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 11, color: GOLD, textTransform: 'uppercase', letterSpacing: 1.2, marginBottom: 8 }}>
-            {t('simulator.stage5_net_profit')}
-          </Text>
-          <Text style={{ fontFamily: Fonts.headingHeavy, fontSize: 36, color: profitColor, marginBottom: 12 }}>
-            {netProfitCalc < 0 ? '-' : '+'}{fmt(Math.abs(netProfitCalc))}
-          </Text>
-          <View style={{ height: 8, backgroundColor: colors.surface, borderRadius: 4, overflow: 'hidden' }}>
-            <View style={{ width: `${barPct}%`, height: '100%', backgroundColor: profitColor, borderRadius: 4 }} />
-          </View>
-        </View>
-
-        {/* Down payment selector */}
-        <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 12, color: colors.textMuted, textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 12 }}>
-          {t('simulator.stage5_down_pct')}
-        </Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 24 }}>
-          {DOWN_PCT_OPTIONS.map((pct, i) => (
-            <TouchableOpacity
-              key={pct}
-              onPress={() => setDownPctIdx(i)}
-              style={{
-                paddingHorizontal: 14,
-                paddingVertical: 8,
-                borderRadius: 20,
-                backgroundColor: downPctIdx === i ? GOLD : colors.surface,
-                borderWidth: 1.5,
-                borderColor: downPctIdx === i ? GOLD : colors.border,
-              }}
-            >
-              <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 14, color: downPctIdx === i ? colors.background : colors.textPrimary }}>
-                {pct}%
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-
-        {/* Loan breakdown */}
-        <View style={{ backgroundColor: CARD_BG, borderRadius: 14, padding: 18, borderWidth: 1, borderColor: colors.border, gap: 12 }}>
-          {[
-            { label: t('simulator.stage5_financed_amount'), value: fmt(loanAmount), hint: `(${t('simulator.stage5_financed_hint', { pct: Math.round((1 - downPct) * 100) })})` },
-            { label: t('simulator.stage5_interest'), value: fmt(interest), hint: `${LOAN_ANNUAL_RATE * 100}% ${t('simulator.stage5_annual')} × ${holdingMonths} ${t('simulator.stage4_months_unit')}` },
-            { label: t('simulator.stage5_points'), value: fmt(points), hint: `${LOAN_POINTS * 100}% ${t('simulator.stage5_of_loan')}` },
-            { label: t('simulator.stage5_loan_total'), value: fmt(points + interest), hint: null },
-          ].map(({ label, value, hint }) => (
-            <View key={label}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                <Text style={{ fontFamily: Fonts.body, fontSize: 14, color: colors.textMuted }}>{label}</Text>
-                <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 14, color: colors.textSecondary }}>{value}</Text>
-              </View>
-              {hint ? <Text style={{ fontFamily: Fonts.body, fontSize: 11, color: colors.textFaint, marginTop: 2 }}>{hint}</Text> : null}
-            </View>
-          ))}
-          <View style={{ height: 1, backgroundColor: colors.border }} />
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 15, color: colors.textPrimary }}>{t('simulator.stage5_out_of_pocket')}</Text>
-            <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 15, color: GOLD }}>{fmt(outOfPocket)}</Text>
-          </View>
-        </View>
-
-        {/* Continue */}
-        <TouchableOpacity
-          onPress={handleContinue}
-          activeOpacity={0.8}
-          disabled={saving}
-          style={{ marginTop: 28, backgroundColor: GOLD, borderRadius: 12, paddingVertical: 16, alignItems: 'center' }}
-        >
-          {saving ? (
-            <ActivityIndicator color={colors.background} size="small" />
-          ) : (
-            <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 16, color: colors.background }}>
-              {t('simulator.stage5_continue')}
+      {/* Down payment selector */}
+      <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 13, color: colors.textMuted, marginBottom: 12 }}>
+        {t('simulator.stage5_down_pct')}
+      </Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 24 }}>
+        {DOWN_PCT_OPTIONS.map((pct, i) => (
+          <TouchableOpacity
+            key={pct}
+            onPress={() => setDownPctIdx(i)}
+            style={{
+              paddingHorizontal: 14,
+              paddingVertical: 8,
+              borderRadius: 20,
+              backgroundColor: downPctIdx === i ? GOLD : colors.surface,
+              borderWidth: 1.5,
+              borderColor: downPctIdx === i ? GOLD : colors.border,
+            }}
+          >
+            <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 15, color: downPctIdx === i ? colors.background : colors.textPrimary }}>
+              {pct}%
             </Text>
-          )}
-        </TouchableOpacity>
-      </ScrollView>
-    </View>
+          </TouchableOpacity>
+        ))}
+      </View>
+
+      {/* Loan breakdown */}
+      <View style={{ backgroundColor: colors.surface, borderRadius: 14, padding: 18, borderWidth: 1, borderColor: colors.border, gap: 12 }}>
+        {[
+          { label: t('simulator.stage5_financed_amount'), value: fmt(loanAmount), hint: `(${t('simulator.stage5_financed_hint', { pct: Math.round((1 - downPct) * 100) })})` },
+          { label: t('simulator.stage5_interest'), value: fmt(interest), hint: `${LOAN_ANNUAL_RATE * 100}% ${t('simulator.stage5_annual')} × ${holdingMonths} ${t('simulator.stage4_months_unit')}` },
+          { label: t('simulator.stage5_points'), value: fmt(points), hint: `${LOAN_POINTS * 100}% ${t('simulator.stage5_of_loan')}` },
+          { label: t('simulator.stage5_loan_total'), value: fmt(points + interest), hint: null },
+        ].map(({ label, value, hint }) => (
+          <View key={label}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+              <Text style={{ fontFamily: Fonts.body, fontSize: 15, color: colors.textMuted }}>{label}</Text>
+              <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 15, color: colors.textSecondary }}>{value}</Text>
+            </View>
+            {hint ? <Text style={{ fontFamily: Fonts.body, fontSize: 12, color: colors.textFaint, marginTop: 2 }}>{hint}</Text> : null}
+          </View>
+        ))}
+        <View style={{ height: 1, backgroundColor: colors.border }} />
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 16, color: colors.textPrimary }}>{t('simulator.stage5_out_of_pocket')}</Text>
+          <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 16, color: GOLD }}>{fmt(outOfPocket)}</Text>
+        </View>
+      </View>
+    </SimStage>
   );
 }

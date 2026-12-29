@@ -1,4 +1,4 @@
-﻿import {
+import {
   View,
   Text,
   Image,
@@ -9,12 +9,14 @@
   StyleSheet,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useLanguage } from '../../contexts/LanguageContext';
 import { useColors, useTheme } from '../../contexts/ThemeContext';
 
 export default function WelcomeScreen() {
   const router = useRouter();
   const { theme } = useTheme();
   const colors = useColors();
+  const { t } = useLanguage();
   const styles = createStyles(colors);
 
   return (
@@ -34,9 +36,9 @@ export default function WelcomeScreen() {
             style={styles.logo}
             resizeMode="contain"
           />
-          <Text style={styles.tagline}>Build Your Legacy</Text>
+          <Text style={styles.tagline}>{t('auth.tagline')}</Text>
           <Text style={styles.subtitle}>
-            Join a community of serious investors, entrepreneurs and leaders.
+            {t('auth.welcome_body')}
           </Text>
         </View>
 
@@ -50,7 +52,7 @@ export default function WelcomeScreen() {
             activeOpacity={0.85}
             onPress={() => router.push('/(auth)/sign-up')}
           >
-            <Text style={styles.primaryButtonText}>Get Started</Text>
+            <Text style={styles.primaryButtonText}>{t('auth.get_started')}</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -58,7 +60,7 @@ export default function WelcomeScreen() {
             activeOpacity={0.75}
             onPress={() => router.push('/(auth)/sign-in')}
           >
-            <Text style={styles.secondaryButtonText}>Sign In</Text>
+            <Text style={styles.secondaryButtonText}>{t('auth.sign_in')}</Text>
           </TouchableOpacity>
         </View>
       </KeyboardAvoidingView>
@@ -100,17 +102,20 @@ function createStyles(colors: ReturnType<typeof useColors>) {
     textAlign: 'center',
     marginTop: 12,
     paddingHorizontal: 32,
-    lineHeight: 24,
+    lineHeight: 26,
   },
   spacer: {
     flex: 1,
   },
   buttonArea: {
+    width: '100%',
+    maxWidth: 480,
+    alignSelf: 'center',
     paddingHorizontal: 24,
   },
   primaryButton: {
     backgroundColor: colors.gold,
-    borderRadius: 8,
+    borderRadius: 14,
     paddingVertical: 16,
     alignItems: 'center',
   },
@@ -121,7 +126,7 @@ function createStyles(colors: ReturnType<typeof useColors>) {
   },
   secondaryButton: {
     backgroundColor: 'transparent',
-    borderRadius: 8,
+    borderRadius: 14,
     paddingVertical: 16,
     alignItems: 'center',
     borderWidth: 1,

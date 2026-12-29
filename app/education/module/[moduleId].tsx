@@ -1,14 +1,5 @@
-﻿import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  Pressable,
-  ScrollView,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import ActionSheet from '../../../components/ActionSheet';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -28,6 +19,11 @@ import {
   ModuleDetailResult,
 } from '../../../lib/education';
 import { uploadModuleVideo } from '../../../lib/upload';
+import BottomBar from '../../../components/ui/BottomBar';
+import Button from '../../../components/ui/Button';
+import { EmptyState } from '../../../components/ui/List';
+import ScreenHeader from '../../../components/ui/ScreenHeader';
+import { GUTTER, pageWidth } from '../../../constants/layout';
 import { Fonts } from '../../../constants/fonts';
 import { useColors } from '../../../contexts/ThemeContext';
 
@@ -318,37 +314,20 @@ export default function ModuleVideoScreen() {
     router.push(`/education/module/${moduleId}/quiz` as any);
   };
 
-  if (loading) {
-    return (
-      <View style={{ flex: 1, backgroundColor: BG, alignItems: 'center', justifyContent: 'center' }}>
-        <ActivityIndicator color={GOLD} size="large" />
-      </View>
-    );
-  }
-
-  if (error || !result?.module) {
+  if (loading || error || !result?.module) {
     return (
       <View style={{ flex: 1, backgroundColor: BG }}>
-        <TouchableOpacity
-          onPress={() => router.back()}
-          activeOpacity={0.7}
-          style={{ paddingHorizontal: 20, paddingTop: 56, paddingBottom: 16 }}
-        >
-          <Ionicons name="arrow-back" size={24} color={GOLD} />
-        </TouchableOpacity>
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 }}>
-          <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 16, color: colors.textPrimary, marginBottom: 16, textAlign: 'center' }}>
-            {t('education.could_not_load_course')}
-          </Text>
-          <Pressable
-            onPress={() => { setLoading(true); load(); }}
-            style={{ backgroundColor: GOLD, borderRadius: 8, paddingHorizontal: 24, paddingVertical: 10 }}
-          >
-            <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 14, color: BG }}>
-              {t('events.retry')}
-            </Text>
-          </Pressable>
-        </View>
+        <ScreenHeader />
+        {loading ? (
+          <ActivityIndicator color={GOLD} size="large" style={{ marginTop: 64 }} />
+        ) : (
+          <EmptyState
+            icon="school-outline"
+            title={t('education.could_not_load_course')}
+            action={t('events.retry')}
+            onAction={() => { setLoading(true); load(); }}
+          />
+        )}
       </View>
     );
   }
@@ -356,140 +335,85 @@ export default function ModuleVideoScreen() {
   const { module } = result;
   const totalModules = result.totalModules ?? 0;
   const moduleNumber = module.order_index + 1;
+  const quizHint = !hasVideo
+    ? t('education.video_not_available')
+    : !canTakeQuiz
+      ? t('education.watch_to_unlock')
+      : null;
 
   return (
     <View style={{ flex: 1, backgroundColor: BG }}>
-      <ScrollView showsVerticalScrollIndicator={false}>
-
-        {/* Back */}
-        <TouchableOpacity
-          onPress={() => router.back()}
-          activeOpacity={0.7}
-          style={{ paddingHorizontal: 20, paddingTop: 56, paddingBottom: 8 }}
-        >
-          <Ionicons name="arrow-back" size={24} color={GOLD} />
-        </TouchableOpacity>
-
-        {/* ── VIDEO / PLACEHOLDER — full width, first ── */}
-        <View style={{ position: 'relative' }}>
-          {hasVideo ? (
-            <VideoView
-              player={player}
-              style={{ width: '100%', aspectRatio: 16 / 9, backgroundColor: '#000' }}
-              nativeControls
-              allowsFullscreen
-              contentFit="contain"
-            />
-          ) : (
-            <View
-              style={{
-                width: '100%',
-                aspectRatio: 16 / 9,
-                backgroundColor: colors.surfacePanel,
-                borderBottomWidth: 1,
-                borderBottomColor: colors.borderSubtle,
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 10,
-              }}
-            >
-              <Ionicons name="videocam-outline" size={40} color={colors.borderStrong} />
-              <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 15, color: colors.textTertiary }}>
-                {t('education.video_coming_soon')}
-              </Text>
-            </View>
-          )}
-
-          {/* Badge: Module N of M */}
+      <ScreenHeader
+        title={
+          totalModules > 0
+            ? t('education.module_badge', { n: moduleNumber, total: totalModules })
+            : t('education.module_n', { n: moduleNumber })
+        }
+      />
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ ...pageWidth, paddingBottom: 24 }}
+      >
+        {hasVideo ? (
+          <VideoView
+            player={player}
+            style={{ width: '100%', aspectRatio: 16 / 9, backgroundColor: '#000' }}
+            nativeControls
+            allowsFullscreen
+            contentFit="contain"
+          />
+        ) : (
           <View
             style={{
-              position: 'absolute',
-              top: 12,
-              left: 12,
-              backgroundColor: colors.overlay,
-              borderRadius: 8,
-              paddingHorizontal: 10,
-              paddingVertical: 5,
+              marginHorizontal: GUTTER,
+              aspectRatio: 16 / 9,
+              borderRadius: 16,
+              backgroundColor: colors.surface,
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 10,
             }}
           >
-            <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 12, color: GOLD }}>
-              {totalModules > 0
-                ? t('education.module_badge', { n: moduleNumber, total: totalModules })
-                : `Module ${moduleNumber}`}
+            <Ionicons name="videocam-outline" size={36} color={colors.textMuted} />
+            <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 16, color: colors.textMuted }}>
+              {t('education.video_coming_soon')}
             </Text>
           </View>
-        </View>
+        )}
 
-        {/* ── CONTEXT — title, description, key terms ── */}
-        <View style={{ paddingHorizontal: 20, paddingTop: 20, paddingBottom: 8 }}>
-          <Text style={{ fontFamily: Fonts.heading, fontSize: 22, color: colors.textPrimary, lineHeight: 28, marginBottom: 8 }}>
+        <View style={{ paddingHorizontal: GUTTER, paddingTop: 18 }}>
+          <Text
+            accessibilityRole="header"
+            style={{ fontFamily: Fonts.heading, fontSize: 26, lineHeight: 34, color: colors.textPrimary }}
+          >
             {module.title}
           </Text>
-
-          {!!module.summary && (
-            <Text style={{ fontFamily: Fonts.body, fontSize: 14, color: colors.textSecondary, lineHeight: 20, marginBottom: 12 }}>
+          {module.summary ? (
+            <Text style={{ fontFamily: Fonts.body, fontSize: 16, lineHeight: 25, color: colors.textSecondary, marginTop: 8 }}>
               {module.summary}
             </Text>
-          )}
-
-          {module.key_terms && module.key_terms.length > 0 && (
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          ) : null}
+          {module.key_terms && module.key_terms.length > 0 ? (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 16 }}>
               {module.key_terms.map((term) => (
                 <View
                   key={term}
-                  style={{
-                    backgroundColor: colors.borderSubtle,
-                    borderRadius: 99,
-                    paddingHorizontal: 10,
-                    paddingVertical: 4,
-                  }}
+                  style={{ backgroundColor: colors.surfaceAlt, borderRadius: 99, paddingHorizontal: 12, paddingVertical: 6 }}
                 >
-                  <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 12, color: colors.goldStrong }}>
-                    {term}
-                  </Text>
+                  <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 14, color: colors.textSecondary }}>{term}</Text>
                 </View>
               ))}
             </View>
-          )}
-        </View>
-
-        {/* ── QUIZ BUTTON ── */}
-        <View style={{ paddingHorizontal: 20, paddingTop: 20, paddingBottom: 24 }}>
-          <TouchableOpacity
-            onPress={canTakeQuiz ? handleQuizPress : undefined}
-            activeOpacity={canTakeQuiz ? 0.8 : 1}
-            style={{
-              backgroundColor: GOLD,
-              borderRadius: 10,
-              paddingVertical: 14,
-              alignItems: 'center',
-              opacity: canTakeQuiz ? 1 : 0.4,
-            }}
-          >
-            <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 15, color: BG }}>
-              {quizPassed ? t('education.review_quiz') : t('education.take_quiz')}
-            </Text>
-          </TouchableOpacity>
-
-          {!hasVideo && (
-            <Text style={{ fontFamily: Fonts.body, fontSize: 13, color: colors.textTertiary, textAlign: 'center', marginTop: 8 }}>
-              {t('education.video_not_available')}
-            </Text>
-          )}
-
-          {hasVideo && !canTakeQuiz && (
-            <Text style={{ fontFamily: Fonts.body, fontSize: 13, color: colors.textTertiary, textAlign: 'center', marginTop: 8 }}>
-              {t('education.watch_to_unlock')}
-            </Text>
-          )}
+          ) : null}
         </View>
 
         {/* ── ADMIN SECTION — video panel + quiz panel, grouped at bottom ── */}
         {isAdmin && (
           <View
             style={{
-              marginHorizontal: 20,
-              marginTop: 4,
+              marginHorizontal: 16,
+              marginTop: 28,
               borderTopWidth: 1,
               borderTopColor: colors.border,
               paddingTop: 16,
@@ -498,8 +422,7 @@ export default function ModuleVideoScreen() {
           >
             {/* ADMIN header */}
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 16 }}>
-              <Ionicons name="settings-outline" size={13} color={colors.borderStrong} />
-              <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 11, color: colors.borderStrong, letterSpacing: 1, textTransform: 'uppercase' }}>
+              <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 18, color: colors.textPrimary }}>
                 {t('education.admin_panel')}
               </Text>
             </View>
@@ -518,7 +441,7 @@ export default function ModuleVideoScreen() {
                     backgroundColor: colors.surfacePanel,
                     borderWidth: 1,
                     borderColor: colors.borderStrong,
-                    borderRadius: 8,
+                    borderRadius: 10,
                     paddingVertical: 12,
                     marginBottom: 12,
                     opacity: adminUploading ? 0.6 : 1,
@@ -527,21 +450,21 @@ export default function ModuleVideoScreen() {
                   {adminUploading ? (
                     <>
                       <ActivityIndicator size="small" color={GOLD} />
-                      <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 14, color: GOLD }}>
+                      <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 15, color: GOLD }}>
                         {t('education.admin_uploading')}
                       </Text>
                     </>
                   ) : (
                     <>
                       <Ionicons name="cloud-upload-outline" size={18} color={GOLD} />
-                      <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 14, color: GOLD }}>
+                      <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 15, color: GOLD }}>
                         {t('education.admin_upload_video')}
                       </Text>
                     </>
                   )}
                 </TouchableOpacity>
 
-                <Text style={{ fontFamily: Fonts.body, fontSize: 12, color: colors.textFaint, textAlign: 'center', marginBottom: 12 }}>
+                <Text style={{ fontFamily: Fonts.body, fontSize: 13, color: colors.textFaint, textAlign: 'center', marginBottom: 12 }}>
                   {t('education.admin_or')}
                 </Text>
 
@@ -557,18 +480,18 @@ export default function ModuleVideoScreen() {
                     backgroundColor: colors.surfacePanel,
                     borderWidth: 1,
                     borderColor: adminUrlError ? RED : colors.border,
-                    borderRadius: 8,
+                    borderRadius: 10,
                     paddingHorizontal: 14,
                     paddingVertical: 10,
                     fontFamily: Fonts.body,
-                    fontSize: 14,
+                    fontSize: 15,
                     color: colors.textPrimary,
                     marginBottom: adminUrlError ? 6 : 8,
                   }}
                 />
 
                 {!!adminUrlError && (
-                  <Text style={{ fontFamily: Fonts.body, fontSize: 12, color: RED, marginBottom: 8 }}>
+                  <Text style={{ fontFamily: Fonts.body, fontSize: 13, color: RED, marginBottom: 8 }}>
                     {adminUrlError}
                   </Text>
                 )}
@@ -580,13 +503,13 @@ export default function ModuleVideoScreen() {
                     backgroundColor: colors.borderSubtle,
                     borderWidth: 1,
                     borderColor: colors.borderStrong,
-                    borderRadius: 8,
+                    borderRadius: 10,
                     paddingVertical: 10,
                     alignItems: 'center',
                     opacity: adminUrlSaving ? 0.6 : 1,
                   }}
                 >
-                  <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 14, color: GOLD }}>
+                  <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 15, color: GOLD }}>
                     {adminUrlSaving ? t('education.admin_saving') : t('education.admin_save_url')}
                   </Text>
                 </TouchableOpacity>
@@ -605,7 +528,7 @@ export default function ModuleVideoScreen() {
                     backgroundColor: colors.surfacePanel,
                     borderWidth: 1,
                     borderColor: colors.borderStrong,
-                    borderRadius: 8,
+                    borderRadius: 10,
                     paddingVertical: 11,
                     opacity: adminUploading ? 0.6 : 1,
                   }}
@@ -615,7 +538,7 @@ export default function ModuleVideoScreen() {
                   ) : (
                     <Ionicons name="repeat-outline" size={15} color={GOLD} />
                   )}
-                  <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 13, color: GOLD }}>
+                  <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 14, color: GOLD }}>
                     {adminUploading ? t('education.admin_uploading') : t('education.admin_replace_video')}
                   </Text>
                 </TouchableOpacity>
@@ -632,12 +555,12 @@ export default function ModuleVideoScreen() {
                     backgroundColor: colors.errorSurface,
                     borderWidth: 1,
                     borderColor: colors.errorBorder,
-                    borderRadius: 8,
+                    borderRadius: 10,
                     paddingVertical: 11,
                   }}
                 >
                   <Ionicons name="trash-outline" size={15} color={RED} />
-                  <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 13, color: RED }}>
+                  <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 14, color: RED }}>
                     {t('education.admin_remove_video')}
                   </Text>
                 </TouchableOpacity>
@@ -647,8 +570,7 @@ export default function ModuleVideoScreen() {
             {/* Quiz questions sub-panel */}
             <View style={{ marginTop: 20 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginBottom: 16 }}>
-                <Ionicons name="help-circle-outline" size={13} color={colors.borderStrong} />
-                <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 11, color: colors.borderStrong, letterSpacing: 0.8, textTransform: 'uppercase', flex: 1 }}>
+                <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 16, color: colors.textPrimary, flex: 1 }}>
                   {t('education.admin_quiz_questions')}
                 </Text>
                 <TouchableOpacity
@@ -661,14 +583,14 @@ export default function ModuleVideoScreen() {
                   ) : (
                     <Ionicons name="add-circle-outline" size={18} color={GOLD} />
                   )}
-                  <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 12, color: GOLD }}>
+                  <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 13, color: GOLD }}>
                     {t('education.admin_add_question')}
                   </Text>
                 </TouchableOpacity>
               </View>
 
               {quizEdits.length === 0 ? (
-                <Text style={{ fontFamily: Fonts.body, fontSize: 14, color: colors.textFaint, textAlign: 'center', paddingVertical: 12 }}>
+                <Text style={{ fontFamily: Fonts.body, fontSize: 15, color: colors.textFaint, textAlign: 'center', paddingVertical: 12 }}>
                   {t('education.admin_no_questions')}
                 </Text>
               ) : (
@@ -679,22 +601,22 @@ export default function ModuleVideoScreen() {
                       backgroundColor: colors.surfaceAlt,
                       borderWidth: 1,
                       borderColor: colors.borderSubtle,
-                      borderRadius: 10,
+                      borderRadius: 12,
                       padding: 14,
                       marginBottom: 12,
                     }}
                   >
                     <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}>
-                      <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 11, color: colors.borderStrong, letterSpacing: 0.6, textTransform: 'uppercase', flex: 1 }}>
+                      <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 14, color: colors.textMuted, flex: 1 }}>
                         {t('education.admin_question')} {idx + 1}
                       </Text>
-                      <Pressable
+                      <TouchableOpacity
                         onPress={() => setDeleteConfirmId(edit.id)}
                         hitSlop={8}
-                        style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}
+                        activeOpacity={0.5}
                       >
                         <Ionicons name="trash-outline" size={16} color={RED} />
-                      </Pressable>
+                      </TouchableOpacity>
                     </View>
 
                     <TextInput
@@ -707,11 +629,11 @@ export default function ModuleVideoScreen() {
                         backgroundColor: BG,
                         borderWidth: 1,
                         borderColor: colors.border,
-                        borderRadius: 8,
+                        borderRadius: 10,
                         paddingHorizontal: 12,
                         paddingVertical: 8,
                         fontFamily: Fonts.body,
-                        fontSize: 14,
+                        fontSize: 15,
                         color: colors.textPrimary,
                         marginBottom: 10,
                         minHeight: 60,
@@ -721,7 +643,7 @@ export default function ModuleVideoScreen() {
 
                     {QUIZ_OPT_KEYS.map(({ key, label }) => (
                       <View key={key} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-                        <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 13, color: colors.borderStrong, width: 20, textAlign: 'center' }}>
+                        <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 14, color: colors.textMuted, width: 20, textAlign: 'center' }}>
                           {label}
                         </Text>
                         <TextInput
@@ -734,18 +656,18 @@ export default function ModuleVideoScreen() {
                             backgroundColor: BG,
                             borderWidth: 1,
                             borderColor: colors.border,
-                            borderRadius: 8,
+                            borderRadius: 10,
                             paddingHorizontal: 12,
                             paddingVertical: 8,
                             fontFamily: Fonts.body,
-                            fontSize: 14,
+                            fontSize: 15,
                             color: colors.textPrimary,
                           }}
                         />
                       </View>
                     ))}
 
-                    <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 11, color: colors.textTertiary, marginBottom: 8, marginTop: 2 }}>
+                    <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 12, color: colors.textTertiary, marginBottom: 8, marginTop: 2 }}>
                       {t('education.admin_correct_answer')}
                     </Text>
                     <View style={{ flexDirection: 'row', gap: 8, marginBottom: 10 }}>
@@ -758,12 +680,12 @@ export default function ModuleVideoScreen() {
                             backgroundColor: edit.correct_option === opt ? colors.border : BG,
                             borderWidth: 1.5,
                             borderColor: edit.correct_option === opt ? GOLD : colors.border,
-                            borderRadius: 8,
+                            borderRadius: 10,
                             paddingVertical: 8,
                             paddingHorizontal: 14,
                           }}
                         >
-                          <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 14, color: edit.correct_option === opt ? GOLD : colors.textTertiary }}>
+                          <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 15, color: edit.correct_option === opt ? GOLD : colors.textTertiary }}>
                             {opt}
                           </Text>
                         </TouchableOpacity>
@@ -771,7 +693,7 @@ export default function ModuleVideoScreen() {
                     </View>
 
                     {!!edit.error && (
-                      <Text style={{ fontFamily: Fonts.body, fontSize: 12, color: RED, marginBottom: 8 }}>
+                      <Text style={{ fontFamily: Fonts.body, fontSize: 13, color: RED, marginBottom: 8 }}>
                         {edit.error}
                       </Text>
                     )}
@@ -783,7 +705,7 @@ export default function ModuleVideoScreen() {
                         backgroundColor: colors.borderSubtle,
                         borderWidth: 1,
                         borderColor: colors.borderStrong,
-                        borderRadius: 8,
+                        borderRadius: 10,
                         paddingVertical: 10,
                         alignItems: 'center',
                         opacity: edit.saving ? 0.6 : 1,
@@ -792,7 +714,7 @@ export default function ModuleVideoScreen() {
                       {edit.saving ? (
                         <ActivityIndicator size="small" color={GOLD} />
                       ) : (
-                        <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 14, color: GOLD }}>
+                        <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 15, color: GOLD }}>
                           {t('education.admin_save_question')}
                         </Text>
                       )}
@@ -804,9 +726,18 @@ export default function ModuleVideoScreen() {
           </View>
         )}
 
-        {!isAdmin && <View style={{ paddingBottom: 48 }} />}
-
       </ScrollView>
+
+      <BottomBar>
+        {quizHint ? (
+          <Text style={{ fontFamily: Fonts.body, fontSize: 14, color: colors.textMuted, textAlign: 'center' }}>{quizHint}</Text>
+        ) : null}
+        <Button
+          label={quizPassed ? t('education.review_quiz') : t('education.take_quiz')}
+          onPress={handleQuizPress}
+          disabled={!canTakeQuiz}
+        />
+      </BottomBar>
 
       <ActionSheet
         visible={!!deleteConfirmId}

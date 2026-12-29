@@ -1,22 +1,13 @@
 import { useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
-import { SimModal } from '../../../components/SimModal';
+import { Text, TouchableOpacity, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
 import { useLanguage } from '../../../contexts/LanguageContext';
 import { useColors } from '../../../contexts/ThemeContext';
+import SimStage from '../../../components/SimStage';
+import Button from '../../../components/ui/Button';
+import { EmptyState } from '../../../components/ui/List';
 import { Fonts } from '../../../constants/fonts';
 import { fetchDealFull, updatePlay, SimZoningQuestion } from '../../../lib/simulator';
-
-const CARD_BG = '#1c1a14';
 
 type OptionKey = 'a' | 'b' | 'c';
 
@@ -29,7 +20,6 @@ interface AnswerState {
 export default function ZoningScreen() {
   const { dealId, playId } = useLocalSearchParams<{ dealId: string; playId: string }>();
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const { t } = useLanguage();
   const colors = useColors();
 
@@ -87,83 +77,38 @@ export default function ZoningScreen() {
     router.push(`/simulator/${dealId}/numbers?playId=${playId ?? ''}` as any);
   };
 
-  if (loading) {
-    return (
-      <View style={{ flex: 1, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center' }}>
-        <SimModal visible={!!errorMsg} message={errorMsg ?? ''} onClose={() => setErrorMsg(null)} />
-        <ActivityIndicator color={colors.gold} size="large" />
-      </View>
-    );
-  }
+  const title = t('simulator.stage3_title');
+  const errorProps = { error: errorMsg, onCloseError: () => setErrorMsg(null) };
 
-  const GOLD = colors.gold;
+  if (loading) return <SimStage step={3} title={title} loading />;
 
-  // ── Results screen ──────────────────────────────────────────────
-  if (done) {
-    const pct = total > 0 ? correctCount / total : 0;
-    const barWidth = Math.round(pct * 100);
+  const numbersButton = (
+    <Button label={t('simulator.stage3_results_btn')} onPress={handleNumbers} busy={persisting} />
+  );
 
-    return (
-      <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <SimModal visible={!!errorMsg} message={errorMsg ?? ''} onClose={() => setErrorMsg(null)} />
-        <View style={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <Pressable onPress={() => router.back()} hitSlop={12} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1, padding: 4 })}>
-            <Ionicons name="arrow-back" size={24} color={GOLD} />
-          </Pressable>
-          <View style={{ backgroundColor: GOLD, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4 }}>
-            <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 11, color: colors.background, textTransform: 'uppercase', letterSpacing: 1 }}>
-              {t('simulator.stage3_badge')}
-            </Text>
-          </View>
-        </View>
-
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 }}>
-          <Text style={{ fontFamily: Fonts.headingHeavy, fontSize: 26, color: '#fff', textAlign: 'center', marginBottom: 32 }}>
-            {t('simulator.stage3_results_title', { correct: correctCount, total })}
-          </Text>
-
-          {/* Gold progress bar */}
-          <View style={{ width: '100%', height: 10, backgroundColor: colors.surface, borderRadius: 5, overflow: 'hidden', marginBottom: 40 }}>
-            <View style={{ width: `${barWidth}%`, height: '100%', backgroundColor: GOLD, borderRadius: 5 }} />
-          </View>
-
-          <TouchableOpacity
-            onPress={handleNumbers}
-            activeOpacity={0.8}
-            style={{ backgroundColor: GOLD, borderRadius: 12, paddingVertical: 16, paddingHorizontal: 40, alignItems: 'center' }}
-          >
-            {persisting ? (
-              <ActivityIndicator color={colors.background} size="small" />
-            ) : (
-              <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 16, color: colors.background }}>
-                {t('simulator.stage3_results_btn')}
-              </Text>
-            )}
-          </TouchableOpacity>
-        </View>
-      </View>
-    );
-  }
-
-  // No questions seeded
   if (total === 0) {
     return (
-      <View style={{ flex: 1, backgroundColor: colors.background }}>
-        <View style={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <Pressable onPress={() => router.back()} hitSlop={12} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1, padding: 4 })}>
-            <Ionicons name="arrow-back" size={24} color={GOLD} />
-          </Pressable>
-          <Text style={{ fontFamily: Fonts.heading, fontSize: 20, color: GOLD, flex: 1 }}>{t('simulator.stage3_title')}</Text>
-        </View>
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 }}>
-          <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 15, color: colors.textMuted, textAlign: 'center', marginBottom: 24 }}>
-            {t('simulator.stage3_no_questions')}
+      <SimStage step={3} title={title} footer={numbersButton} {...errorProps}>
+        <EmptyState icon="map-outline" title={t('simulator.stage3_no_questions')} />
+      </SimStage>
+    );
+  }
+
+  if (done) {
+    return (
+      <SimStage step={3} title={title} footer={numbersButton} {...errorProps}>
+        <View style={{ alignItems: 'center', paddingVertical: 48, gap: 20 }}>
+          <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 56, color: colors.gold }}>
+            {correctCount}/{total}
           </Text>
-          <TouchableOpacity onPress={handleNumbers} activeOpacity={0.8} style={{ backgroundColor: GOLD, borderRadius: 12, paddingVertical: 14, paddingHorizontal: 32 }}>
-            <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 15, color: colors.background }}>{t('simulator.stage3_results_btn')}</Text>
-          </TouchableOpacity>
+          <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 18, color: colors.textPrimary, textAlign: 'center' }}>
+            {t('simulator.stage3_results_title', { correct: correctCount, total })}
+          </Text>
+          <View style={{ width: '100%', height: 10, backgroundColor: colors.surfaceAlt, borderRadius: 5, overflow: 'hidden' }}>
+            <View style={{ width: `${Math.round((correctCount / total) * 100)}%`, height: '100%', backgroundColor: colors.gold }} />
+          </View>
         </View>
-      </View>
+      </SimStage>
     );
   }
 
@@ -185,37 +130,31 @@ export default function ZoningScreen() {
   };
 
   const optionBg = (opt: OptionKey): string => {
-    if (!answer.revealed) return CARD_BG;
+    if (!answer.revealed) return colors.surface;
     if (isCorrectOpt(opt)) return colors.successBg;
     if (opt === answer.chosen) return colors.errorBg;
-    return CARD_BG;
+    return colors.surface;
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background }}>
-      {/* Header */}
-      <View style={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Pressable onPress={() => router.back()} hitSlop={12} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1, padding: 4 })}>
-          <Ionicons name="arrow-back" size={24} color={GOLD} />
-        </Pressable>
-        <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 13, color: colors.textMuted, flex: 1 }}>
+    <SimStage
+      step={3}
+      title={title}
+      footer={
+        <Button
+          label={t('simulator.stage3_next')}
+          onPress={handleNext}
+          disabled={!answer.revealed}
+          busy={persisting}
+        />
+      }
+      {...errorProps}
+    >
+        <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 14, color: colors.textMuted, marginBottom: 6 }}>
           {t('simulator.stage3_question_label', { current: qIndex + 1, total })}
         </Text>
-        <View style={{ backgroundColor: GOLD, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4 }}>
-          <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 11, color: colors.background, textTransform: 'uppercase', letterSpacing: 1 }}>
-            {t('simulator.stage3_badge')}
-          </Text>
-        </View>
-      </View>
-
-      {/* Progress bar */}
-      <View style={{ height: 3, backgroundColor: colors.surface, marginHorizontal: 20, borderRadius: 2, marginBottom: 20 }}>
-        <View style={{ width: `${((qIndex + 1) / total) * 100}%`, height: '100%', backgroundColor: GOLD, borderRadius: 2 }} />
-      </View>
-
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: insets.bottom + 24 }} showsVerticalScrollIndicator={false}>
         {/* Question */}
-        <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 17, color: '#fff', lineHeight: 26, marginBottom: 24 }}>
+        <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 20, color: colors.textPrimary, lineHeight: 29, marginBottom: 20 }}>
           {current.question}
         </Text>
 
@@ -229,7 +168,7 @@ export default function ZoningScreen() {
               disabled={answer.revealed}
               style={{
                 backgroundColor: optionBg(key),
-                borderRadius: 12,
+                borderRadius: 14,
                 borderWidth: 1.5,
                 borderColor: optionBorderColor(key),
                 paddingHorizontal: 16,
@@ -247,13 +186,13 @@ export default function ZoningScreen() {
                   ? colors.success
                   : answer.revealed && key === answer.chosen
                     ? colors.error
-                    : colors.surface,
+                    : colors.surfaceAlt,
                 alignItems: 'center',
                 justifyContent: 'center',
               }}>
-                <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 12, color: '#fff', textTransform: 'uppercase' }}>{key}</Text>
+                <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 14, color: answer.revealed && (isCorrectOpt(key) || key === answer.chosen) ? colors.background : colors.textPrimary }}>{key.toUpperCase()}</Text>
               </View>
-              <Text style={{ flex: 1, fontFamily: Fonts.body, fontSize: 15, color: colors.textPrimary, lineHeight: 22 }}>
+              <Text style={{ flex: 1, fontFamily: Fonts.body, fontSize: 16, color: colors.textPrimary, lineHeight: 24 }}>
                 {label}
               </Text>
             </TouchableOpacity>
@@ -264,34 +203,20 @@ export default function ZoningScreen() {
         {answer.revealed && (
           <View style={{
             marginTop: 16,
-            backgroundColor: CARD_BG,
-            borderRadius: 12,
+            backgroundColor: colors.surface,
+            borderRadius: 14,
             borderWidth: 1,
             borderColor: answer.correct ? colors.success + '60' : colors.error + '60',
             padding: 16,
           }}>
-            <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 13, color: answer.correct ? colors.success : colors.error, marginBottom: 6 }}>
+            <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 14, color: answer.correct ? colors.success : colors.error, marginBottom: 6 }}>
               {answer.correct ? t('simulator.stage3_correct') : t('simulator.stage3_incorrect')}
             </Text>
-            <Text style={{ fontFamily: Fonts.body, fontSize: 14, color: colors.textSecondary, lineHeight: 21 }}>
+            <Text style={{ fontFamily: Fonts.body, fontSize: 15, color: colors.textSecondary, lineHeight: 23 }}>
               {current.explanation}
             </Text>
           </View>
         )}
-
-        {/* Next button */}
-        {answer.revealed && (
-          <TouchableOpacity
-            onPress={handleNext}
-            activeOpacity={0.8}
-            style={{ marginTop: 20, backgroundColor: GOLD, borderRadius: 12, paddingVertical: 16, alignItems: 'center' }}
-          >
-            <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 16, color: colors.background }}>
-              {t('simulator.stage3_next')}
-            </Text>
-          </TouchableOpacity>
-        )}
-      </ScrollView>
-    </View>
+    </SimStage>
   );
 }

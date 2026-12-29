@@ -1,12 +1,14 @@
 import { useState } from 'react';
-import { ActivityIndicator, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import * as Updates from 'expo-updates';
 import { useColors } from '../../contexts/ThemeContext';
 import { useLanguage } from '../../contexts/LanguageContext';
+import ScreenHeader from '../../components/ui/ScreenHeader';
+import Button from '../../components/ui/Button';
 import { Fonts } from '../../constants/fonts';
+import { pageWidth } from '../../constants/layout';
 
 type CheckResult =
   | { isAvailable: true; manifest: any }
@@ -25,10 +27,10 @@ function InfoRow({ label, value, colors }: { label: string; value: string; color
         gap: 10,
       }}
     >
-      <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 13, color: colors.textMuted, width: 130 }}>
+      <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 14, color: colors.textMuted, width: 130 }}>
         {label}
       </Text>
-      <Text style={{ fontFamily: Fonts.body, fontSize: 13, color: colors.textPrimary, flex: 1 }} selectable>
+      <Text style={{ fontFamily: Fonts.body, fontSize: 14, color: colors.textPrimary, flex: 1 }} selectable>
         {value}
       </Text>
     </View>
@@ -79,36 +81,17 @@ export default function UpdateStatusScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      {/* Header */}
-      <View
-        style={{
-          paddingTop: insets.top + 8,
-          paddingHorizontal: 20,
-          paddingBottom: 16,
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 12,
-          borderBottomWidth: 1,
-          borderBottomColor: colors.border,
-        }}
-      >
-        <TouchableOpacity onPress={() => router.back()} activeOpacity={0.7} hitSlop={10}>
-          <Ionicons name="chevron-back" size={26} color={colors.textPrimary} />
-        </TouchableOpacity>
-        <Text style={{ fontFamily: Fonts.heading, fontSize: 22, color: colors.gold }}>
-          {t('settings.update_status_title')}
-        </Text>
-      </View>
+      <ScreenHeader title={t('settings.update_status_title')} />
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 40 }}
+        contentContainerStyle={{ ...pageWidth, padding: 16, paddingBottom: insets.bottom + 40 }}
       >
         {/* Current update info */}
-        <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 10, color: colors.gold, letterSpacing: 1.2, textTransform: 'uppercase', marginBottom: 8 }}>
+        <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 18, color: colors.textPrimary, marginBottom: 8 }}>
           {t('settings.update_status_current')}
         </Text>
-        <View style={{ backgroundColor: colors.surface, borderRadius: 12, paddingHorizontal: 14, borderWidth: 1, borderColor: colors.border, marginBottom: 24 }}>
+        <View style={{ backgroundColor: colors.surface, borderRadius: 14, paddingHorizontal: 14, marginBottom: 24 }}>
           <InfoRow label={t('settings.update_status_update_id')} value={Updates.updateId ?? t('settings.update_status_none')} colors={colors} />
           <InfoRow label={t('settings.update_status_created_at')} value={Updates.createdAt ? Updates.createdAt.toISOString() : t('settings.update_status_none')} colors={colors} />
           <InfoRow label={t('settings.update_status_channel')} value={Updates.channel ?? t('settings.update_status_none')} colors={colors} />
@@ -117,36 +100,16 @@ export default function UpdateStatusScreen() {
         </View>
 
         {/* Check for update */}
-        <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 10, color: colors.gold, letterSpacing: 1.2, textTransform: 'uppercase', marginBottom: 8 }}>
+        <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 18, color: colors.textPrimary, marginBottom: 8 }}>
           {t('settings.update_status_check')}
         </Text>
         <View style={{ marginBottom: 24 }}>
-          <TouchableOpacity
-            onPress={handleCheck}
-            disabled={checking}
-            activeOpacity={0.75}
-            style={{
-              backgroundColor: colors.gold,
-              borderRadius: 8,
-              paddingVertical: 11,
-              alignItems: 'center',
-              opacity: checking ? 0.6 : 1,
-              marginBottom: 12,
-            }}
-          >
-            {checking ? (
-              <ActivityIndicator color={colors.background} />
-            ) : (
-              <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 14, color: colors.background }}>
-                {t('settings.update_status_check_button')}
-              </Text>
-            )}
-          </TouchableOpacity>
+          <Button label={t('settings.update_status_check_button')} onPress={handleCheck} busy={checking} style={{ marginBottom: 12 }} />
 
           {checkError ? (
-            <Text style={{ fontFamily: Fonts.body, fontSize: 13, color: colors.error }}>{checkError}</Text>
+            <Text style={{ fontFamily: Fonts.body, fontSize: 14, color: colors.error }}>{checkError}</Text>
           ) : checkResult ? (
-            <View style={{ backgroundColor: colors.surface, borderRadius: 12, paddingHorizontal: 14, borderWidth: 1, borderColor: colors.border }}>
+            <View style={{ backgroundColor: colors.surface, borderRadius: 14, paddingHorizontal: 14 }}>
               <InfoRow
                 label={t('settings.update_status_available')}
                 value={checkResult.isAvailable ? t('common.yes') : t('common.no')}
@@ -164,38 +127,16 @@ export default function UpdateStatusScreen() {
         </View>
 
         {/* Logs */}
-        <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 10, color: colors.gold, letterSpacing: 1.2, textTransform: 'uppercase', marginBottom: 8 }}>
+        <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 18, color: colors.textPrimary, marginBottom: 8 }}>
           {t('settings.update_status_logs')}
         </Text>
-        <TouchableOpacity
-          onPress={handleLoadLogs}
-          disabled={loadingLogs}
-          activeOpacity={0.75}
-          style={{
-            backgroundColor: colors.surface,
-            borderRadius: 8,
-            borderWidth: 1,
-            borderColor: colors.border,
-            paddingVertical: 11,
-            alignItems: 'center',
-            opacity: loadingLogs ? 0.6 : 1,
-            marginBottom: 12,
-          }}
-        >
-          {loadingLogs ? (
-            <ActivityIndicator color={colors.gold} />
-          ) : (
-            <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 14, color: colors.gold }}>
-              {t('settings.update_status_load_logs')}
-            </Text>
-          )}
-        </TouchableOpacity>
+        <Button label={t('settings.update_status_load_logs')} variant="secondary" onPress={handleLoadLogs} busy={loadingLogs} style={{ marginBottom: 12 }} />
 
         {logsError ? (
-          <Text style={{ fontFamily: Fonts.body, fontSize: 13, color: colors.error, marginBottom: 12 }}>{logsError}</Text>
+          <Text style={{ fontFamily: Fonts.body, fontSize: 14, color: colors.error, marginBottom: 12 }}>{logsError}</Text>
         ) : logs ? (
           logs.length === 0 ? (
-            <Text style={{ fontFamily: Fonts.body, fontSize: 13, color: colors.textFaint, marginBottom: 12 }}>
+            <Text style={{ fontFamily: Fonts.body, fontSize: 14, color: colors.textFaint, marginBottom: 12 }}>
               {t('settings.update_status_logs_empty')}
             </Text>
           ) : (
@@ -204,21 +145,21 @@ export default function UpdateStatusScreen() {
                 key={i}
                 style={{
                   backgroundColor: colors.surface,
-                  borderRadius: 8,
+                  borderRadius: 10,
                   padding: 10,
                   marginBottom: 8,
                   borderWidth: 1,
                   borderColor: colors.borderSubtle,
                 }}
               >
-                <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 11, color: colors.textMuted, marginBottom: 2 }}>
+                <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 12, color: colors.textMuted, marginBottom: 2 }}>
                   {formatDate(entry.timestamp)} · {entry.level}
                 </Text>
-                <Text style={{ fontFamily: Fonts.body, fontSize: 12, color: colors.textPrimary }} selectable>
+                <Text style={{ fontFamily: Fonts.body, fontSize: 13, color: colors.textPrimary }} selectable>
                   {entry.message}
                 </Text>
                 {entry.code ? (
-                  <Text style={{ fontFamily: Fonts.body, fontSize: 11, color: colors.textFaint, marginTop: 2 }}>
+                  <Text style={{ fontFamily: Fonts.body, fontSize: 12, color: colors.textFaint, marginTop: 2 }}>
                     code: {entry.code}
                   </Text>
                 ) : null}

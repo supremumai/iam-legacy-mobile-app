@@ -2,15 +2,16 @@ import {
   KeyboardAvoidingView,
   Modal,
   Platform,
-  Pressable,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PostWithAuthor } from '../types/database';
 import { Fonts } from '../constants/fonts';
 import { useColors } from '../contexts/ThemeContext';
+import { useLanguage } from '../contexts/LanguageContext';
+import IconButton from './ui/IconButton';
 import CommentThread from './CommentThread';
 
 interface CommentsSheetProps {
@@ -27,6 +28,8 @@ export default function CommentsSheet({
   onCommentCountChange,
 }: CommentsSheetProps) {
   const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const { t } = useLanguage();
   return (
     <Modal
       visible={visible}
@@ -50,12 +53,13 @@ export default function CommentsSheet({
             bottom: 0,
             left: 0,
             right: 0,
-            height: '75%',
-            backgroundColor: colors.surfaceAlt,
+            height: '82%',
+            maxWidth: 720,
+            marginHorizontal: 'auto',
+            paddingBottom: insets.bottom,
+            backgroundColor: colors.background,
             borderTopLeftRadius: 24,
             borderTopRightRadius: 24,
-            borderTopWidth: 1,
-            borderColor: colors.border,
             overflow: 'hidden',
           }}
         >
@@ -71,28 +75,11 @@ export default function CommentsSheet({
             />
           </View>
 
-          {/* Header */}
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              paddingHorizontal: 20,
-              paddingVertical: 12,
-              borderBottomWidth: 1,
-              borderBottomColor: colors.borderSubtle,
-            }}
-          >
-            <Text style={{ fontFamily: Fonts.heading, fontSize: 18, color: colors.gold }}>
-              Comments
+          <View style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: 16, paddingRight: 8 }}>
+            <Text accessibilityRole="header" style={{ flex: 1, fontFamily: Fonts.bodySemiBold, fontSize: 18, color: colors.textPrimary }}>
+              {t('comment.title')}
             </Text>
-            <Pressable
-              onPress={onClose}
-              hitSlop={8}
-              style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
-            >
-              <Ionicons name="close" size={22} color={colors.textPrimary} />
-            </Pressable>
+            <IconButton icon="close" label={t('composer.close')} onPress={onClose} />
           </View>
 
           <KeyboardAvoidingView
@@ -105,7 +92,6 @@ export default function CommentsSheet({
                 postId={post.id}
                 onCommentCountChange={onCommentCountChange}
                 onRequestClose={onClose}
-                scrollable={true}
               />
             ) : null}
           </KeyboardAvoidingView>

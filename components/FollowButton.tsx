@@ -110,7 +110,7 @@ export default function FollowButton({ targetUserId, onFollowChange }: FollowBut
       style={{
         backgroundColor: following ? colors.surface : colors.gold,
         borderRadius: 999,
-        paddingHorizontal: 20,
+        paddingHorizontal: 16,
         paddingVertical: 8,
         borderWidth: following ? 1 : 0,
         borderColor: colors.border,
@@ -120,7 +120,7 @@ export default function FollowButton({ targetUserId, onFollowChange }: FollowBut
       <Text
         style={{
           fontFamily: following ? Fonts.bodySemiBold : Fonts.bodyBold,
-          fontSize: 13,
+          fontSize: 14,
           color: following ? colors.textPrimary : colors.background,
         }}
       >

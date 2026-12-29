@@ -1,25 +1,17 @@
-﻿import { useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  Image,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase';
 import { pickAndUploadImage, deleteEventImageIfOwned } from '../lib/upload';
+import ScreenHeader from '../components/ui/ScreenHeader';
+import BottomBar from '../components/ui/BottomBar';
+import Button from '../components/ui/Button';
+import { Segmented } from '../components/ui/Chips';
 import { Fonts } from '../constants/fonts';
+import { pageWidth } from '../constants/layout';
 import { useColors } from '../contexts/ThemeContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { formatDateFull, formatTime } from '../lib/dateFormat';
@@ -34,7 +26,6 @@ function getDefaultEventDate(): Date {
 }
 
 export default function CreateEventScreen() {
-  const insets = useSafeAreaInsets();
   const router = useRouter();
   const { user, profile } = useAuth();
   const { t, locale } = useLanguage();
@@ -156,15 +147,7 @@ export default function CreateEventScreen() {
   if (profile?.is_admin !== true) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.background }}>
-        <View style={{ paddingTop: insets.top, paddingHorizontal: 20, paddingBottom: 8 }}>
-          <Pressable
-            onPress={() => router.back()}
-            hitSlop={8}
-            style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1, alignSelf: 'flex-start' })}
-          >
-            <Ionicons name="chevron-back" size={26} color={colors.textPrimary} />
-          </Pressable>
-        </View>
+        <ScreenHeader title={t('drawer.create_event')} />
         <View
           style={{
             flex: 1,
@@ -176,7 +159,7 @@ export default function CreateEventScreen() {
           <Text
             style={{
               fontFamily: Fonts.bodySemiBold,
-              fontSize: 15,
+              fontSize: 16,
               color: colors.textPrimary,
               textAlign: 'center',
             }}
@@ -192,15 +175,7 @@ export default function CreateEventScreen() {
   if (loadingEvent) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.background }}>
-        <View style={{ paddingTop: insets.top, paddingHorizontal: 20, paddingBottom: 8 }}>
-          <Pressable
-            onPress={() => router.back()}
-            hitSlop={8}
-            style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1, alignSelf: 'flex-start' })}
-          >
-            <Ionicons name="chevron-back" size={26} color={colors.textPrimary} />
-          </Pressable>
-        </View>
+        <ScreenHeader title={t('events.edit_event')} />
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
           <ActivityIndicator color={colors.gold} size="large" />
         </View>
@@ -315,16 +290,7 @@ export default function CreateEventScreen() {
   // ── Render ────────────────────────────────────────────────────────────────
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      {/* Top bar */}
-      <View style={{ paddingTop: insets.top, paddingHorizontal: 20, paddingBottom: 8 }}>
-        <Pressable
-          onPress={() => router.back()}
-          hitSlop={8}
-          style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1, alignSelf: 'flex-start' })}
-        >
-          <Ionicons name="chevron-back" size={26} color={colors.textPrimary} />
-        </Pressable>
-      </View>
+      <ScreenHeader title={isEditing ? t('create_event.title_edit') : t('create_event.title_create')} />
 
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -332,28 +298,16 @@ export default function CreateEventScreen() {
       >
         <ScrollView
           style={{ flex: 1 }}
-          contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}
+          contentContainerStyle={{ ...pageWidth, paddingHorizontal: 16, paddingBottom: 40 }}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
-          {/* Page title — changes per mode */}
-          <Text
-            style={{
-              fontFamily: Fonts.heading,
-              fontSize: 24,
-              color: colors.gold,
-              marginTop: 8,
-            }}
-          >
-            {isEditing ? t('create_event.title_edit') : t('create_event.title_create')}
-          </Text>
-
           {/* Title */}
-          <View style={{ marginTop: 24 }}>
+          <View style={{ marginTop: 4 }}>
             <Text
               style={{
                 fontFamily: Fonts.bodySemiBold,
-                fontSize: 13,
+                fontSize: 14,
                 color: colors.textMuted,
                 marginBottom: 8,
               }}
@@ -370,12 +324,12 @@ export default function CreateEventScreen() {
                 backgroundColor: colors.surface,
                 borderWidth: 1,
                 borderColor: colors.border,
-                borderRadius: 8,
+                borderRadius: 14,
                 paddingHorizontal: 16,
                 paddingVertical: 12,
                 color: colors.textPrimary,
                 fontFamily: Fonts.body,
-                fontSize: 14,
+                fontSize: 16,
               }}
             />
           </View>
@@ -385,7 +339,7 @@ export default function CreateEventScreen() {
             <Text
               style={{
                 fontFamily: Fonts.bodySemiBold,
-                fontSize: 13,
+                fontSize: 14,
                 color: colors.textMuted,
                 marginBottom: 8,
               }}
@@ -403,12 +357,12 @@ export default function CreateEventScreen() {
                 backgroundColor: colors.surface,
                 borderWidth: 1,
                 borderColor: colors.border,
-                borderRadius: 8,
+                borderRadius: 14,
                 paddingHorizontal: 16,
                 paddingVertical: 12,
                 color: colors.textPrimary,
                 fontFamily: Fonts.body,
-                fontSize: 14,
+                fontSize: 15,
                 minHeight: 88,
                 textAlignVertical: 'top',
               }}
@@ -420,7 +374,7 @@ export default function CreateEventScreen() {
             <Text
               style={{
                 fontFamily: Fonts.bodySemiBold,
-                fontSize: 13,
+                fontSize: 14,
                 color: colors.textMuted,
                 marginBottom: 8,
               }}
@@ -436,12 +390,12 @@ export default function CreateEventScreen() {
                 backgroundColor: colors.surface,
                 borderWidth: 1,
                 borderColor: colors.border,
-                borderRadius: 8,
+                borderRadius: 14,
                 paddingHorizontal: 16,
                 paddingVertical: 12,
                 color: colors.textPrimary,
                 fontFamily: Fonts.body,
-                fontSize: 14,
+                fontSize: 16,
               }}
             />
           </View>
@@ -451,43 +405,21 @@ export default function CreateEventScreen() {
             <Text
               style={{
                 fontFamily: Fonts.bodySemiBold,
-                fontSize: 13,
+                fontSize: 14,
                 color: colors.textMuted,
                 marginBottom: 8,
               }}
             >
               {t('create_event.label_event_type')}
             </Text>
-            <View style={{ flexDirection: 'row', gap: 10 }}>
-              {(['in-person', 'online'] as EventType[]).map((type) => {
-                const active = eventType === type;
-                const label = type === 'in-person' ? t('events.in_person') : t('home.online');
-                return (
-                  <Pressable
-                    key={type}
-                    onPress={() => setEventType(type)}
-                    style={{
-                      backgroundColor: active ? colors.gold : colors.surface,
-                      borderWidth: active ? 0 : 1,
-                      borderColor: colors.border,
-                      borderRadius: 999,
-                      paddingHorizontal: 20,
-                      paddingVertical: 10,
-                    }}
-                  >
-                    <Text
-                      style={{
-                        fontFamily: active ? Fonts.bodyBold : Fonts.bodySemiBold,
-                        fontSize: 14,
-                        color: active ? colors.background : colors.textPrimary,
-                      }}
-                    >
-                      {label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
+            <Segmented<EventType>
+              options={[
+                { value: 'in-person', label: t('events.in_person') },
+                { value: 'online', label: t('home.online') },
+              ]}
+              value={eventType}
+              onChange={setEventType}
+            />
           </View>
 
           {/* Date & Time — two tappable fields side by side */}
@@ -495,7 +427,7 @@ export default function CreateEventScreen() {
             <Text
               style={{
                 fontFamily: Fonts.bodySemiBold,
-                fontSize: 13,
+                fontSize: 14,
                 color: colors.textMuted,
                 marginBottom: 8,
               }}
@@ -518,7 +450,7 @@ export default function CreateEventScreen() {
                   backgroundColor: colors.surface,
                   borderWidth: 1,
                   borderColor: dateError ? colors.error : colors.border,
-                  borderRadius: 8,
+                  borderRadius: 14,
                   paddingHorizontal: 12,
                   paddingVertical: 12,
                 }}
@@ -527,7 +459,7 @@ export default function CreateEventScreen() {
                 <Text
                   style={{
                     fontFamily: Fonts.body,
-                    fontSize: 13,
+                    fontSize: 14,
                     color: colors.textPrimary,
                     flexShrink: 1,
                   }}
@@ -551,13 +483,13 @@ export default function CreateEventScreen() {
                   backgroundColor: colors.surface,
                   borderWidth: 1,
                   borderColor: colors.border,
-                  borderRadius: 8,
+                  borderRadius: 14,
                   paddingHorizontal: 12,
                   paddingVertical: 12,
                 }}
               >
                 <Ionicons name="time-outline" size={16} color={colors.textMuted} />
-                <Text style={{ fontFamily: Fonts.body, fontSize: 13, color: colors.textPrimary }}>
+                <Text style={{ fontFamily: Fonts.body, fontSize: 14, color: colors.textPrimary }}>
                   {formatTime(eventDate, locale)}
                 </Text>
               </TouchableOpacity>
@@ -567,7 +499,7 @@ export default function CreateEventScreen() {
               <Text
                 style={{
                   fontFamily: Fonts.body,
-                  fontSize: 12,
+                  fontSize: 13,
                   color: colors.error,
                   marginTop: 4,
                 }}
@@ -589,7 +521,7 @@ export default function CreateEventScreen() {
                   style={{ alignSelf: 'flex-end', paddingVertical: 6, paddingHorizontal: 4 }}
                 >
                   <Text
-                    style={{ fontFamily: Fonts.bodySemiBold, fontSize: 14, color: colors.gold }}
+                    style={{ fontFamily: Fonts.bodySemiBold, fontSize: 15, color: colors.gold }}
                   >
                     {t('create_event.done')}
                   </Text>
@@ -615,7 +547,7 @@ export default function CreateEventScreen() {
                   style={{ alignSelf: 'flex-end', paddingVertical: 6, paddingHorizontal: 4 }}
                 >
                   <Text
-                    style={{ fontFamily: Fonts.bodySemiBold, fontSize: 14, color: colors.gold }}
+                    style={{ fontFamily: Fonts.bodySemiBold, fontSize: 15, color: colors.gold }}
                   >
                     {t('create_event.done')}
                   </Text>
@@ -636,7 +568,7 @@ export default function CreateEventScreen() {
             <Text
               style={{
                 fontFamily: Fonts.bodySemiBold,
-                fontSize: 13,
+                fontSize: 14,
                 color: colors.textMuted,
                 marginBottom: 8,
               }}
@@ -653,7 +585,7 @@ export default function CreateEventScreen() {
                 backgroundColor: colors.surface,
                 borderWidth: 1,
                 borderColor: colors.border,
-                borderRadius: 8,
+                borderRadius: 14,
                 alignItems: 'center',
                 justifyContent: 'center',
                 overflow: 'hidden',
@@ -673,7 +605,7 @@ export default function CreateEventScreen() {
                   <Text
                     style={{
                       fontFamily: Fonts.body,
-                      fontSize: 13,
+                      fontSize: 14,
                       color: colors.textFaint,
                     }}
                   >
@@ -691,7 +623,7 @@ export default function CreateEventScreen() {
                 <Text
                   style={{
                     fontFamily: Fonts.body,
-                    fontSize: 12,
+                    fontSize: 13,
                     color: colors.textTertiary,
                   }}
                 >
@@ -706,7 +638,7 @@ export default function CreateEventScreen() {
             <Text
               style={{
                 fontFamily: Fonts.bodySemiBold,
-                fontSize: 13,
+                fontSize: 14,
                 color: colors.textMuted,
                 marginBottom: 8,
               }}
@@ -726,19 +658,19 @@ export default function CreateEventScreen() {
                 borderColor: registrationUrlError
                   ? colors.error
                   : colors.border,
-                borderRadius: 8,
+                borderRadius: 14,
                 paddingHorizontal: 16,
                 paddingVertical: 12,
                 color: colors.textPrimary,
                 fontFamily: Fonts.body,
-                fontSize: 14,
+                fontSize: 16,
               }}
             />
             {registrationUrlError ? (
               <Text
                 style={{
                   fontFamily: Fonts.body,
-                  fontSize: 12,
+                  fontSize: 13,
                   color: colors.error,
                   marginTop: 4,
                 }}
@@ -748,31 +680,15 @@ export default function CreateEventScreen() {
             ) : null}
           </View>
 
-          {/* Submit — label changes per mode */}
-          <Pressable
+        </ScrollView>
+        <BottomBar>
+          <Button
+            label={isEditing ? t('create_event.submit_save') : t('create_event.submit_create')}
             onPress={handleSubmit}
             disabled={!canSubmit}
-            style={{
-              backgroundColor: colors.gold,
-              borderRadius: 8,
-              paddingVertical: 14,
-              alignItems: 'center',
-              marginTop: 24,
-              marginBottom: 8,
-              opacity: canSubmit ? 1 : 0.45,
-            }}
-          >
-            {submitting ? (
-              <ActivityIndicator color={colors.background} size="small" />
-            ) : (
-              <Text
-                style={{ fontFamily: Fonts.bodyBold, fontSize: 15, color: colors.background }}
-              >
-                {isEditing ? t('create_event.submit_save') : t('create_event.submit_create')}
-              </Text>
-            )}
-          </Pressable>
-        </ScrollView>
+            busy={submitting}
+          />
+        </BottomBar>
       </KeyboardAvoidingView>
     </View>
   );

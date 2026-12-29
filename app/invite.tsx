@@ -1,13 +1,13 @@
-import { Share, Text, TouchableOpacity, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Share, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useColors } from '../contexts/ThemeContext';
 import { useLanguage } from '../contexts/LanguageContext';
+import ScreenHeader from '../components/ui/ScreenHeader';
+import Button from '../components/ui/Button';
 import { Fonts } from '../constants/fonts';
 
 export default function InviteScreen() {
-  const insets = useSafeAreaInsets();
   const router = useRouter();
   const colors = useColors();
   const { t } = useLanguage();
@@ -21,29 +21,11 @@ export default function InviteScreen() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background, paddingTop: insets.top }}>
-      {/* ── Header ───────────────────────────────────────────────── */}
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          paddingHorizontal: 20,
-          paddingVertical: 16,
-          borderBottomWidth: 1,
-          borderBottomColor: colors.border,
-          gap: 12,
-        }}
-      >
-        <TouchableOpacity onPress={() => router.back()} activeOpacity={0.7} hitSlop={10}>
-          <Ionicons name="chevron-back" size={26} color={colors.textPrimary} />
-        </TouchableOpacity>
-        <Text style={{ fontFamily: Fonts.heading, fontSize: 22, color: colors.gold }}>
-          {t('invite.title')}
-        </Text>
-      </View>
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <ScreenHeader title={t('invite.title')} />
 
       {/* ── Body ─────────────────────────────────────────────────── */}
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 }}>
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24, width: '100%', maxWidth: 480, alignSelf: 'center' }}>
         <View
           style={{
             width: 80,
@@ -74,34 +56,17 @@ export default function InviteScreen() {
         <Text
           style={{
             fontFamily: Fonts.body,
-            fontSize: 15,
+            fontSize: 16,
             color: colors.textMuted,
             textAlign: 'center',
-            lineHeight: 24,
+            lineHeight: 26,
             marginBottom: 36,
           }}
         >
           {t('invite.body')}
         </Text>
 
-        <TouchableOpacity
-          onPress={handleShare}
-          activeOpacity={0.8}
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 10,
-            backgroundColor: colors.gold,
-            borderRadius: 10,
-            paddingHorizontal: 32,
-            paddingVertical: 14,
-          }}
-        >
-          <Ionicons name="share-social-outline" size={20} color={colors.background} />
-          <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 16, color: colors.background }}>
-            {t('invite.share_button')}
-          </Text>
-        </TouchableOpacity>
+        <Button label={t('invite.share_button')} icon="share-outline" onPress={handleShare} style={{ alignSelf: 'stretch' }} />
       </View>
     </View>
   );

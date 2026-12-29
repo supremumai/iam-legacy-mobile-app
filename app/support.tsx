@@ -5,7 +5,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useColors } from '../contexts/ThemeContext';
 import { useLanguage } from '../contexts/LanguageContext';
+import ScreenHeader from '../components/ui/ScreenHeader';
 import { Fonts } from '../constants/fonts';
+import { pageWidth } from '../constants/layout';
 
 function FaqItem({ q, a, colors }: { q: string; a: string; colors: any }) {
   const [open, setOpen] = useState(false);
@@ -17,14 +19,14 @@ function FaqItem({ q, a, colors }: { q: string; a: string; colors: any }) {
         borderBottomWidth: 1,
         borderBottomColor: colors.borderSubtle,
         paddingVertical: 16,
-        paddingHorizontal: 20,
+        paddingHorizontal: 16,
       }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <Text
           style={{
             fontFamily: Fonts.bodySemiBold,
-            fontSize: 15,
+            fontSize: 16,
             color: colors.textPrimary,
             flex: 1,
           }}
@@ -41,9 +43,9 @@ function FaqItem({ q, a, colors }: { q: string; a: string; colors: any }) {
         <Text
           style={{
             fontFamily: Fonts.body,
-            fontSize: 14,
+            fontSize: 15,
             color: colors.textMuted,
-            lineHeight: 22,
+            lineHeight: 24,
             marginTop: 10,
           }}
         >
@@ -68,42 +70,20 @@ export default function SupportScreen() {
   ];
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background, paddingTop: insets.top }}>
-      {/* ── Header ───────────────────────────────────────────────── */}
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          paddingHorizontal: 20,
-          paddingVertical: 16,
-          borderBottomWidth: 1,
-          borderBottomColor: colors.border,
-          gap: 12,
-        }}
-      >
-        <TouchableOpacity onPress={() => router.back()} activeOpacity={0.7} hitSlop={10}>
-          <Ionicons name="chevron-back" size={26} color={colors.textPrimary} />
-        </TouchableOpacity>
-        <Text style={{ fontFamily: Fonts.heading, fontSize: 22, color: colors.gold }}>
-          {t('support.title')}
-        </Text>
-      </View>
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <ScreenHeader title={t('support.title')} />
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}
+        contentContainerStyle={{ ...pageWidth, paddingBottom: insets.bottom + 40 }}
       >
         {/* ── FAQ section ──────────────────────────────────────── */}
         <Text
           style={{
-            fontFamily: Fonts.bodySemiBold,
-            fontSize: 10,
-            color: colors.gold,
-            letterSpacing: 1.2,
-            textTransform: 'uppercase',
-            paddingHorizontal: 20,
-            marginTop: 24,
-            marginBottom: 4,
+            fontFamily: Fonts.bodySemiBold, fontSize: 18, color: colors.textPrimary,
+            paddingHorizontal: 16,
+            marginTop: 8,
+            marginBottom: 10,
           }}
         >
           {t('support.section_faq')}
@@ -113,10 +93,8 @@ export default function SupportScreen() {
           style={{
             marginHorizontal: 16,
             backgroundColor: colors.surface,
-            borderRadius: 12,
+            borderRadius: 14,
             overflow: 'hidden',
-            borderWidth: 1,
-            borderColor: colors.border,
           }}
         >
           {FAQ.map((item, i) => (
@@ -127,14 +105,10 @@ export default function SupportScreen() {
         {/* ── Contact section ──────────────────────────────────── */}
         <Text
           style={{
-            fontFamily: Fonts.bodySemiBold,
-            fontSize: 10,
-            color: colors.gold,
-            letterSpacing: 1.2,
-            textTransform: 'uppercase',
-            paddingHorizontal: 20,
+            fontFamily: Fonts.bodySemiBold, fontSize: 18, color: colors.textPrimary,
+            paddingHorizontal: 16,
             marginTop: 28,
-            marginBottom: 4,
+            marginBottom: 10,
           }}
         >
           {t('support.section_contact')}
@@ -144,10 +118,8 @@ export default function SupportScreen() {
           style={{
             marginHorizontal: 16,
             backgroundColor: colors.surface,
-            borderRadius: 12,
+            borderRadius: 14,
             overflow: 'hidden',
-            borderWidth: 1,
-            borderColor: colors.border,
           }}
         >
           <TouchableOpacity
@@ -157,16 +129,16 @@ export default function SupportScreen() {
               flexDirection: 'row',
               alignItems: 'center',
               paddingVertical: 16,
-              paddingHorizontal: 20,
+              paddingHorizontal: 16,
               gap: 14,
             }}
           >
             <Ionicons name="mail-outline" size={20} color={colors.textSecondary} />
             <View style={{ flex: 1 }}>
-              <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 15, color: colors.textPrimary }}>
+              <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 16, color: colors.textPrimary }}>
                 {t('support.contact_name')}
               </Text>
-              <Text style={{ fontFamily: Fonts.body, fontSize: 13, color: colors.textMuted, marginTop: 2 }}>
+              <Text style={{ fontFamily: Fonts.body, fontSize: 14, color: colors.textMuted, marginTop: 2 }}>
                 {t('support.contact_email')}
               </Text>
             </View>

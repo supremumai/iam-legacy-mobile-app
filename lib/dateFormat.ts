@@ -5,22 +5,25 @@ function toIntlLocale(appLocale: string): string {
   return appLocale === 'es' ? 'es-US' : 'en-US';
 }
 
-/**
- * Uppercased short month from an ISO date string, parsed as local date to prevent
- * UTC-offset from shifting the displayed day.
- * e.g. "2024-12-10" → "DEC" (en) or "DIC" (es)
- */
-export function formatIsoMonthUpper(iso: string, locale: string): string {
-  const parts = iso.split('T')[0].split('-');
-  if (parts.length < 3) return '—';
-  const y = parseInt(parts[0], 10);
-  const m = parseInt(parts[1], 10) - 1;
-  const d = parseInt(parts[2], 10);
-  return new Date(y, m, d).toLocaleString(toIntlLocale(locale), { month: 'short' }).toUpperCase();
+/** Month and day for the date block on event cards, in the reader's time zone. */
+export function formatDateBlock(iso: string | null, locale: string): { month: string; day: string } {
+  const date = iso ? new Date(iso) : null;
+  if (!date || Number.isNaN(date.getTime())) return { month: '—', day: '—' };
+  return {
+    month: date.toLocaleString(toIntlLocale(locale), { month: 'short' }).replace('.', '').toUpperCase(),
+    day: String(date.getDate()),
+  };
+}
+
+/** e.g. "Thu, Dec 10 · 7:00 PM" (en) or "jue, 10 de dic · 7:00 p. m." (es) */
+export function formatEventWhen(iso: string, locale: string): string {
+  const date = new Date(iso);
+  const day = date.toLocaleDateString(toIntlLocale(locale), { weekday: 'short', month: 'short', day: 'numeric' });
+  return `${day} · ${formatTime(date, locale)}`;
 }
 
 /**
- * "MMM D" label from a Date object (UTC-based, matches stored event_date strings).
+ * "MMM D" label from a Date object, in the reader's time zone.
  * e.g. "DEC 10" (en) or "DIC 10" (es)
  */
 export function formatMonthDayLabel(date: Date, locale: string): string {

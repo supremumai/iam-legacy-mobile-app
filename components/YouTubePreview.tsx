@@ -2,6 +2,7 @@ import { Alert, Image, Linking, Pressable, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { youTubeThumbnailUrl, youTubeWatchUrl } from '../lib/youtube';
 import { Fonts } from '../constants/fonts';
+import { useLanguage } from '../contexts/LanguageContext';
 import { useColors } from '../contexts/ThemeContext';
 
 interface YouTubePreviewProps {
@@ -11,11 +12,12 @@ interface YouTubePreviewProps {
 
 export default function YouTubePreview({ videoId, size = 'full' }: YouTubePreviewProps) {
   const colors = useColors();
+  const { t } = useLanguage();
   const handlePress = async () => {
     try {
       await Linking.openURL(youTubeWatchUrl(videoId));
     } catch {
-      Alert.alert('Could not open video', 'Please try again.');
+      Alert.alert(t('saved.could_not_open_video'));
     }
   };
 
@@ -28,7 +30,7 @@ export default function YouTubePreview({ videoId, size = 'full' }: YouTubePrevie
       onPress={handlePress}
       style={{
         marginTop: size === 'full' ? 12 : 8,
-        borderRadius: 10,
+        borderRadius: 12,
         overflow: 'hidden',
         borderWidth: 1,
         borderColor: colors.border,
@@ -74,7 +76,7 @@ export default function YouTubePreview({ videoId, size = 'full' }: YouTubePrevie
               borderRadius: 4,
             }}
           >
-            <Text style={{ fontFamily: Fonts.body, fontSize: 10, color: colors.textPrimary }}>
+            <Text style={{ fontFamily: Fonts.body, fontSize: 12, color: colors.textPrimary }}>
               YouTube
             </Text>
           </View>

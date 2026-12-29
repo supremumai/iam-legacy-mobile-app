@@ -9,15 +9,7 @@
  * Use MentionText to render it in read-only contexts.
  */
 import { useEffect, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  FlatList,
-  Image,
-  Pressable,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { ActivityIndicator, FlatList, Image, Text, TextInput, View, TouchableOpacity } from 'react-native';
 import { supabase } from '../lib/supabase';
 import { useBlocks } from '../contexts/BlocksContext';
 import { excludeBlocked } from '../lib/moderation';
@@ -139,12 +131,12 @@ export default function MentionInput({
             left: 0,
             right: 0,
             marginBottom: 4,
-            backgroundColor: '#1c1a14',
-            borderRadius: 10,
+            backgroundColor: colors.surface,
+            borderRadius: 12,
             borderWidth: 1,
-            borderColor: colors.gold,
+            borderColor: colors.border,
             overflow: 'hidden',
-            maxHeight: 200,
+            maxHeight: 220,
             zIndex: 999,
           }}
         >
@@ -160,15 +152,15 @@ export default function MentionInput({
               renderItem={({ item: s }) => {
                 const initials = getInitials(s.full_name);
                 return (
-                  <Pressable
+                  <TouchableOpacity
                     onPress={() => handleSelect(s)}
-                    style={({ pressed }) => ({
+                    activeOpacity={0.6} style={{
                       flexDirection: 'row',
                       alignItems: 'center',
                       paddingHorizontal: 12,
                       paddingVertical: 8,
-                      backgroundColor: pressed ? 'rgba(201,168,76,0.08)' : 'transparent',
-                    })}
+                      
+                    }}
                   >
                     <View
                       style={{
@@ -187,22 +179,22 @@ export default function MentionInput({
                       {s.avatar_url ? (
                         <Image source={{ uri: s.avatar_url }} style={{ width: 32, height: 32 }} />
                       ) : (
-                        <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 11, color: colors.textPrimary }}>
+                        <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 12, color: colors.textPrimary }}>
                           {initials}
                         </Text>
                       )}
                     </View>
                     <View style={{ marginLeft: 10, flex: 1 }}>
-                      <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 13, color: colors.textPrimary }} numberOfLines={1}>
+                      <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 14, color: colors.textPrimary }} numberOfLines={1}>
                         {s.full_name ?? 'Legacy Member'}
                       </Text>
                       {s.location ? (
-                        <Text style={{ fontFamily: Fonts.body, fontSize: 11, color: colors.textMuted }} numberOfLines={1}>
+                        <Text style={{ fontFamily: Fonts.body, fontSize: 12, color: colors.textMuted }} numberOfLines={1}>
                           {s.location}
                         </Text>
                       ) : null}
                     </View>
-                  </Pressable>
+                  </TouchableOpacity>
                 );
               }}
             />

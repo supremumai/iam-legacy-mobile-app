@@ -1,14 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  FlatList,
-  Image,
-  Pressable,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Text, TextInput, View, TouchableOpacity } from 'react-native';
 import MentionInput, { extractMentions } from './MentionInput';
 import MentionText from './MentionText';
 import ActionSheet from './ActionSheet';
@@ -17,7 +8,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../contexts/AuthContext';
 import { useBlocks } from '../contexts/BlocksContext';
 import { supabase } from '../lib/supabase';
-import { getInitials } from '../lib/avatar';
 import { formatRelativeTime } from '../lib/time';
 import { buildCommentThreads } from '../lib/comments';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -25,7 +15,11 @@ import { findFirstYouTubeVideoId } from '../lib/youtube';
 import { excludeBlocked } from '../lib/moderation';
 import { CommentWithAuthor, PostAuthor, ThreadedComment } from '../types/database';
 import { Fonts } from '../constants/fonts';
+import { GUTTER, pageWidth } from '../constants/layout';
 import { useColors } from '../contexts/ThemeContext';
+import Avatar from './ui/Avatar';
+import IconButton from './ui/IconButton';
+import { EmptyState, SectionTitle } from './ui/List';
 import YouTubePreview from './YouTubePreview';
 
 export interface CommentThreadProps {
@@ -36,14 +30,8 @@ export interface CommentThreadProps {
    * The full-screen post detail usage doesn't pass this.
    */
   onRequestClose?: () => void;
-  /**
-   * When true (default) the component owns its own FlatList scroll — used
-   * when embedded in the CommentsSheet modal which provides a fixed-height
-   * container. When false, comment items are rendered as plain Views so the
-   * parent ScrollView handles scrolling — used on the full-screen post detail
-   * screen where PostCard + comments + composer all scroll together.
-   */
-  scrollable?: boolean;
+  /** Shown above the comments and scrolls with them, such as the post itself. */
+  header?: React.ReactElement;
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -68,48 +56,6 @@ function resolveDisplayName(author: PostAuthor | null): string {
 const COMMENT_COLS =
   'id, post_id, user_id, parent_id, content, created_at, profiles(id, full_name, username, avatar_url)';
 
-// ─── Avatar ───────────────────────────────────────────────────────────────────
-
-interface AvatarProps {
-  author: PostAuthor | null;
-  size: number;
-}
-
-function CommentAvatar({ author, size }: AvatarProps) {
-  const colors = useColors();
-  const initials = getInitials(author?.full_name);
-  return (
-    <View
-      style={{
-        width: size,
-        height: size,
-        borderRadius: size / 2,
-        backgroundColor: colors.surface,
-        borderWidth: 1,
-        borderColor: colors.border,
-        alignItems: 'center',
-        justifyContent: 'center',
-        overflow: 'hidden',
-        flexShrink: 0,
-      }}
-    >
-      {author?.avatar_url ? (
-        <Image source={{ uri: author.avatar_url }} style={{ width: size, height: size }} />
-      ) : (
-        <Text
-          style={{
-            fontFamily: Fonts.bodyBold,
-            fontSize: size <= 22 ? 8 : 10,
-            color: colors.textPrimary,
-          }}
-        >
-          {initials}
-        </Text>
-      )}
-    </View>
-  );
-}
-
 // ─── Single comment row ───────────────────────────────────────────────────────
 
 interface CommentRowProps {
@@ -122,11 +68,10 @@ interface CommentRowProps {
 }
 
 function CommentRow({ comment, isReply, currentUserId, onReply, onDelete, onOptions }: CommentRowProps) {
-  const { locale } = useLanguage();
+  const { locale, t } = useLanguage();
   const colors = useColors();
   const isOwner = comment.user_id === currentUserId;
   const authorName = resolveDisplayName(comment.author);
-  const avatarSize = isReply ? 22 : 28;
   const commentVideoId = findFirstYouTubeVideoId(comment.content);
 
   return (
@@ -137,7 +82,7 @@ function CommentRow({ comment, isReply, currentUserId, onReply, onDelete, onOpti
         paddingVertical: 10,
       }}
     >
-      <CommentAvatar author={comment.author} size={avatarSize} />
+      <Avatar uri={comment.author?.avatar_url} name={authorName} size={isReply ? 28 : 36} />
 
       <View style={{ flex: 1, marginLeft: 10 }}>
         {/* Name + time + delete */}
@@ -145,7 +90,7 @@ function CommentRow({ comment, isReply, currentUserId, onReply, onDelete, onOpti
           <Text
             style={{
               fontFamily: Fonts.bodySemiBold,
-              fontSize: isReply ? 12 : 13,
+              fontSize: 15,
               color: colors.textPrimary,
             }}
           >
@@ -153,7 +98,7 @@ function CommentRow({ comment, isReply, currentUserId, onReply, onDelete, onOpti
             <Text
               style={{
                 fontFamily: Fonts.body,
-                fontSize: isReply ? 11 : 12,
+                fontSize: 13,
                 color: colors.textMuted,
               }}
             >
@@ -162,21 +107,21 @@ function CommentRow({ comment, isReply, currentUserId, onReply, onDelete, onOpti
             </Text>
           </Text>
           {isOwner ? (
-            <Pressable
+            <TouchableOpacity
               onPress={() => onDelete(comment)}
               hitSlop={8}
-              style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}
+              activeOpacity={0.5}
             >
               <Ionicons name="trash-outline" size={15} color={colors.textMuted} />
-            </Pressable>
+            </TouchableOpacity>
           ) : (
-            <Pressable
+            <TouchableOpacity
               onPress={() => onOptions(comment)}
               hitSlop={8}
-              style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}
+              activeOpacity={0.5}
             >
               <Ionicons name="ellipsis-horizontal" size={16} color={colors.textMuted} />
-            </Pressable>
+            </TouchableOpacity>
           )}
         </View>
 
@@ -185,9 +130,9 @@ function CommentRow({ comment, isReply, currentUserId, onReply, onDelete, onOpti
           text={comment.content}
           style={{
             fontFamily: Fonts.body,
-            fontSize: isReply ? 13 : 14,
+            fontSize: 15,
             color: colors.textPrimary,
-            lineHeight: isReply ? 18 : 20,
+            lineHeight: 22,
             marginTop: 2,
           }}
         />
@@ -199,21 +144,21 @@ function CommentRow({ comment, isReply, currentUserId, onReply, onDelete, onOpti
         ) : null}
 
         {/* Reply button */}
-        <Pressable
+        <TouchableOpacity
           onPress={() => onReply(comment)}
           hitSlop={8}
-          style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1, alignSelf: 'flex-start', marginTop: 4 })}
+          activeOpacity={0.6} style={{ alignSelf: 'flex-start', marginTop: 4 }}
         >
           <Text
             style={{
               fontFamily: Fonts.bodySemiBold,
-              fontSize: 12,
+              fontSize: 13,
               color: colors.gold,
             }}
           >
-            Reply
+            {t('comment.reply')}
           </Text>
-        </Pressable>
+        </TouchableOpacity>
       </View>
     </View>
   );
@@ -230,12 +175,10 @@ interface ThreadedItemProps {
 }
 
 function ThreadedItem({ thread, currentUserId, onReply, onDelete, onOptions }: ThreadedItemProps) {
-  const colors = useColors();
   return (
     <View
       style={{
-        borderBottomWidth: 1,
-        borderBottomColor: colors.borderSubtle,
+        paddingHorizontal: GUTTER,
       }}
     >
       {/* Top-level comment */}
@@ -252,10 +195,7 @@ function ThreadedItem({ thread, currentUserId, onReply, onDelete, onOptions }: T
       {thread.replies.length > 0 && (
         <View
           style={{
-            marginLeft: 36,
-            borderLeftWidth: 1,
-            borderLeftColor: colors.borderSubtle,
-            paddingLeft: 12,
+            marginLeft: 46,
             marginBottom: 8,
           }}
         >
@@ -313,7 +253,7 @@ function ComposerSection({
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'space-between',
-            paddingHorizontal: 20,
+            paddingHorizontal: 16,
             paddingVertical: 8,
             backgroundColor: colors.surfaceAlt,
             borderTopWidth: 1,
@@ -323,77 +263,77 @@ function ComposerSection({
           <Text
             style={{
               fontFamily: Fonts.body,
-              fontSize: 12,
+              fontSize: 13,
               color: colors.textMuted,
             }}
           >
-            Replying to {resolveDisplayName(replyingTo.author)}
+            {t('comment.replying_to', { name: resolveDisplayName(replyingTo.author) })}
           </Text>
-          <Pressable
+          <TouchableOpacity
             onPress={onClearReply}
             hitSlop={8}
-            style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
+            activeOpacity={0.6}
           >
             <Ionicons name="close" size={16} color={colors.textMuted} />
-          </Pressable>
+          </TouchableOpacity>
         </View>
       ) : null}
 
       {/* Live YouTube preview — shown while typing a comment that contains a link */}
       {inputVideoId ? (
-        <View style={{ paddingHorizontal: 20, paddingVertical: 8 }}>
+        <View style={{ paddingHorizontal: 16, paddingVertical: 8 }}>
           <YouTubePreview videoId={inputVideoId} size="compact" />
         </View>
       ) : null}
 
-      {/* Composer footer */}
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          paddingHorizontal: 20,
-          paddingVertical: 12,
-          borderTopWidth: 1,
-          borderTopColor: colors.borderSubtle,
-        }}
-      >
-        <MentionInput
-          inputRef={inputRef as React.RefObject<TextInput>}
+      <View style={{ ...pageWidth, paddingHorizontal: GUTTER, paddingVertical: 10 }}>
+        <View
           style={{
-            flex: 1,
-            fontFamily: Fonts.body,
-            fontSize: 14,
-            color: colors.textPrimary,
-            backgroundColor: 'transparent',
-            maxHeight: 96,
+            flexDirection: 'row',
+            alignItems: 'flex-end',
+            backgroundColor: colors.surfaceAlt,
+            borderRadius: 24,
+            paddingLeft: 16,
+            paddingRight: 4,
+            paddingVertical: 2,
           }}
-          placeholder={replyingTo ? 'Write a reply...' : 'Add a comment...'}
-          placeholderTextColor={colors.textTertiary}
-          value={inputText}
-          onChangeText={onChangeText}
-          multiline
-          maxLength={COMMENT_MAX}
-        />
-        <Pressable
-          onPress={onSubmit}
-          disabled={!canSubmit}
-          hitSlop={8}
-          style={{ marginLeft: 12 }}
         >
-          <Ionicons
-            name="arrow-up-circle"
-            size={28}
-            color={canSubmit ? colors.gold : colors.borderStrong}
+          <View style={{ flex: 1 }}>
+          <MentionInput
+            inputRef={inputRef as React.RefObject<TextInput>}
+            style={{
+              fontFamily: Fonts.body,
+              fontSize: 16,
+              color: colors.textPrimary,
+              minHeight: 44,
+              maxHeight: 120,
+              paddingTop: 11,
+              paddingBottom: 11,
+            }}
+            placeholder={t(replyingTo ? 'comment.write_reply' : 'comment.write_comment')}
+            placeholderTextColor={colors.textPlaceholder}
+            value={inputText}
+            onChangeText={onChangeText}
+            multiline
+            maxLength={COMMENT_MAX}
           />
-        </Pressable>
+          </View>
+          <IconButton
+            icon="arrow-up-circle"
+            label={t('comment.send')}
+            onPress={() => canSubmit && onSubmit()}
+            size={32}
+            color={canSubmit ? colors.gold : colors.textFaint}
+          />
+        </View>
       </View>
       {inputText.length >= COMMENT_WARN && (
         <Text
           style={{
             fontFamily: Fonts.body,
-            fontSize: 11,
+            fontSize: 12,
             textAlign: 'right',
-            paddingHorizontal: 20,
+            paddingHorizontal: 16,
             paddingBottom: 6,
             color: inputText.length > COMMENT_MAX ? colors.error : inputText.length >= COMMENT_MAX - 100 ? colors.gold : colors.textMuted,
           }}
@@ -411,7 +351,7 @@ export default function CommentThread({
   postId,
   onCommentCountChange,
   onRequestClose: _onRequestClose,
-  scrollable = true,
+  header,
 }: CommentThreadProps) {
   const { user } = useAuth();
   const colors = useColors();
@@ -510,7 +450,7 @@ export default function CommentThread({
         .single();
 
       if (error) {
-        Alert.alert('Could not comment', error.message);
+        Alert.alert(t('comment.could_not_comment'), error.message);
         return;
       }
 
@@ -548,7 +488,7 @@ export default function CommentThread({
         }
       }
     } catch (e: unknown) {
-      Alert.alert('Could not comment', e instanceof Error ? e.message : 'Unknown error');
+      Alert.alert(t('comment.could_not_comment'), e instanceof Error ? e.message : t('common.unknown_error'));
       // Keep replyingTo so the user doesn't lose their reply target
     } finally {
       setSubmitting(false);
@@ -571,7 +511,7 @@ export default function CommentThread({
         .eq('id', comment.id);
 
       if (error) {
-        Alert.alert('Could not delete', error.message);
+        Alert.alert(t('comment.could_not_delete'), error.message);
         return;
       }
 
@@ -589,7 +529,7 @@ export default function CommentThread({
         setReplyingTo(null);
       }
     } catch (e: unknown) {
-      Alert.alert('Could not delete', e instanceof Error ? e.message : 'Unknown error');
+      Alert.alert(t('comment.could_not_delete'), e instanceof Error ? e.message : t('common.unknown_error'));
     }
   };
 
@@ -615,44 +555,29 @@ export default function CommentThread({
     inputRef,
   };
 
-  // ── scrollable=true: FlatList owns scroll (modal context) ─────────────────
-  if (scrollable) {
     return (
       <View style={{ flex: 1 }}>
-        {loading && comments.length === 0 ? (
-          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-            <ActivityIndicator color={colors.gold} size="large" />
-          </View>
-        ) : (
           <FlatList<ThreadedComment>
             data={threads}
-            keyExtractor={(t) => t.id}
+            keyExtractor={(thread) => thread.id}
             style={{ flex: 1 }}
-            contentContainerStyle={{
-              paddingHorizontal: 20,
-              paddingTop: 4,
-              flexGrow: 1,
-            }}
+            contentContainerStyle={{ ...pageWidth, paddingBottom: 16 }}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
+            ListHeaderComponent={
+              header ? (
+                <>
+                  {header}
+                  <SectionTitle title={t('comment.title')} />
+                </>
+              ) : undefined
+            }
             ListEmptyComponent={
-              <View style={{ alignItems: 'center', paddingVertical: 32 }}>
-                <Text
-                  style={{ fontFamily: Fonts.bodySemiBold, fontSize: 14, color: colors.textPrimary }}
-                >
-                  No comments yet
-                </Text>
-                <Text
-                  style={{
-                    fontFamily: Fonts.body,
-                    fontSize: 13,
-                    color: colors.textMuted,
-                    marginTop: 4,
-                  }}
-                >
-                  Be the first to comment.
-                </Text>
-              </View>
+              loading ? (
+                <ActivityIndicator color={colors.gold} size="large" style={{ marginTop: 40 }} />
+              ) : (
+                <EmptyState icon="chatbubble-outline" title={t('comment.empty')} body={t('comment.empty_body')} />
+              )
             }
             renderItem={({ item: thread }) => (
               <ThreadedItem
@@ -664,15 +589,14 @@ export default function CommentThread({
               />
             )}
           />
-        )}
         <ComposerSection {...composerProps} />
         <ActionSheet
           visible={!!pendingDeleteComment}
           onClose={() => setPendingDeleteComment(null)}
-          title="This can't be undone."
+          title={t('community.delete_confirm_body')}
           actions={[
             {
-              label: 'Delete Comment',
+              label: t('comment.delete'),
               icon: 'trash-outline',
               destructive: true,
               onPress: () => pendingDeleteComment && performDeleteComment(pendingDeleteComment),
@@ -706,104 +630,4 @@ export default function CommentThread({
         {moderation.element}
       </View>
     );
-  }
-
-  // ── scrollable=false: plain Views, parent ScrollView handles scroll ─────────
-  return (
-    <View>
-      {/* Section header */}
-      <View
-        style={{
-          paddingHorizontal: 20,
-          paddingTop: 20,
-          paddingBottom: 12,
-          borderTopWidth: 1,
-          borderTopColor: colors.borderSubtle,
-        }}
-      >
-        <Text style={{ fontFamily: Fonts.heading, fontSize: 18, color: colors.gold }}>
-          Comments
-        </Text>
-      </View>
-
-      {loading && comments.length === 0 ? (
-        <View style={{ alignItems: 'center', paddingVertical: 32 }}>
-          <ActivityIndicator color={colors.gold} size="large" />
-        </View>
-      ) : threads.length === 0 ? (
-        <View style={{ alignItems: 'center', paddingHorizontal: 20, paddingVertical: 32 }}>
-          <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 14, color: colors.textPrimary }}>
-            No comments yet
-          </Text>
-          <Text
-            style={{
-              fontFamily: Fonts.body,
-              fontSize: 13,
-              color: colors.textMuted,
-              marginTop: 4,
-            }}
-          >
-            Be the first to comment.
-          </Text>
-        </View>
-      ) : (
-        <View style={{ paddingHorizontal: 20 }}>
-          {threads.map((thread) => (
-            <ThreadedItem
-              key={thread.id}
-              thread={thread}
-              currentUserId={user?.id}
-              onReply={handleReply}
-              onDelete={handleDeleteComment}
-              onOptions={setOptionsComment}
-            />
-          ))}
-        </View>
-      )}
-
-      <ComposerSection {...composerProps} />
-
-      {/* Bottom breathing room */}
-      <View style={{ height: 32 }} />
-
-      <ActionSheet
-        visible={!!pendingDeleteComment}
-        onClose={() => setPendingDeleteComment(null)}
-        title="This can't be undone."
-        actions={[
-          {
-            label: 'Delete Comment',
-            icon: 'trash-outline',
-            destructive: true,
-            onPress: () => pendingDeleteComment && performDeleteComment(pendingDeleteComment),
-          },
-        ]}
-      />
-      <ActionSheet
-        visible={!!optionsComment}
-        onClose={() => setOptionsComment(null)}
-        title={t('moderation.comment_options')}
-        actions={[
-          {
-            label: t('moderation.report'),
-            icon: 'flag-outline',
-            onPress: () => optionsComment && moderation.openReport({ type: 'comment', id: optionsComment.id }),
-          },
-          {
-            label: t('moderation.block_user'),
-            icon: 'ban-outline',
-            destructive: true,
-            onPress: () =>
-              optionsComment &&
-              moderation.openBlock({
-                userId: optionsComment.user_id,
-                name: resolveDisplayName(optionsComment.author),
-                  content: { type: 'comment', id: optionsComment.id },
-              }),
-          },
-        ]}
-      />
-      {moderation.element}
-    </View>
-  );
 }

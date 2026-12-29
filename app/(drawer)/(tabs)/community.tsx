@@ -1,17 +1,7 @@
-﻿import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  Alert,
-  FlatList,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  TouchableOpacity,
-  View,
-  Text,
-  ActivityIndicator,
-} from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, FlatList, RefreshControl, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useAuth } from '../../../contexts/AuthContext';
 import { useBlocks } from '../../../contexts/BlocksContext';
 import { excludeBlocked } from '../../../lib/moderation';
@@ -19,8 +9,10 @@ import { supabase } from '../../../lib/supabase';
 import { fetchSavedIds, toggleSave } from '../../../lib/saves';
 import { Poll, PollOption, PollWithMeta, PostWithAuthor, Topic } from '../../../types/database';
 import { normalizePostRow } from '../../../lib/posts';
-import { Fonts } from '../../../constants/fonts';
 import { useColors } from '../../../contexts/ThemeContext';
+import { pageWidth } from '../../../constants/layout';
+import { ChipRow } from '../../../components/ui/Chips';
+import { EmptyState } from '../../../components/ui/List';
 import GlobalHeader from '../../../components/GlobalHeader';
 import PostComposer from '../../../components/PostComposer';
 import PostCard from '../../../components/PostCard';
@@ -31,6 +23,10 @@ import { useLanguage } from '../../../contexts/LanguageContext';
 export default function CommunityScreen() {
   const { user } = useAuth();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
+  // Set by the prompt on Home; a new value each time opens the composer again.
+  const { compose } = useLocalSearchParams<{ compose?: string }>();
+  const listRef = useRef<FlatList<PostWithAuthor>>(null);
   const { t } = useLanguage();
   const colors = useColors();
   const { blockedIds, blockedKey, loaded: blocksLoaded } = useBlocks();
@@ -61,6 +57,10 @@ export default function CommunityScreen() {
       }
     })();
   }, []);
+
+  useEffect(() => {
+    if (compose) listRef.current?.scrollToOffset({ offset: 0, animated: false });
+  }, [compose]);
 
   const COLS = 'id, user_id, content, image_url, likes_count, comments_count, created_at, updated_at, topic_id, post_type, profiles(id, full_name, username, avatar_url), topic:topics(id, slug, name, icon, sort_order)';
 
@@ -328,224 +328,49 @@ export default function CommunityScreen() {
     ? unblockedPosts.filter((p) => p.topic_id === activeTopicId)
     : unblockedPosts;
 
-  // ─── Header (GlobalHeader + standalone title + composer + separator + topic pills) ──
   const listHeader = (
-    <View>
-      <GlobalHeader />
-
-      {/* ── Community title row — title left, Members + Leaderboard icons right (Batch 45) ── */}
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          paddingHorizontal: 20,
-          marginTop: 16,
-        }}
-      >
-        <Text
-          style={{
-            fontFamily: Fonts.heading,
-            fontSize: 24,
-            color: colors.gold,
-          }}
-        >
-          {t('community.title')}
-        </Text>
-
-        {/* Members + Leaderboard icon buttons — visible to all users */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          {/* Members */}
-          <TouchableOpacity
-            onPress={() => router.push('/members' as any)}
-            activeOpacity={0.7}
-            style={{
-              width: 40,
-              height: 40,
-              borderRadius: 20,
-              borderWidth: 0.5,
-              borderColor: colors.borderStrong,
-              backgroundColor: 'transparent',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <Ionicons name="people-outline" size={19} color={colors.gold} />
-          </TouchableOpacity>
-
-          {/* Leaderboard */}
-          <TouchableOpacity
-            onPress={() => router.push('/leaderboard' as any)}
-            activeOpacity={0.7}
-            style={{
-              width: 40,
-              height: 40,
-              borderRadius: 20,
-              borderWidth: 0.5,
-              borderColor: colors.borderStrong,
-              backgroundColor: 'transparent',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <Ionicons name="trophy-outline" size={19} color={colors.gold} />
-          </TouchableOpacity>
-        </View>
-      </View>
-
-      <PostComposer onPostCreated={handlePostCreated} />
-
-      {/* Thin gold separator between composer and the filter / feed zone */}
-      <View
-        style={{
-          height: 1,
-          backgroundColor: colors.border,
-          marginHorizontal: 20,
-          marginVertical: 12,
-        }}
-      />
-
-      {/* Topic filter pills — below the separator (Batch 34) */}
+    <View style={{ paddingTop: 4, paddingBottom: 6 }}>
+      <PostComposer onPostCreated={handlePostCreated} openKey={compose} />
       {topics.length > 0 ? (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={{ marginBottom: 8 }}
-          contentContainerStyle={{ gap: 8, paddingHorizontal: 20 }}
-          keyboardShouldPersistTaps="handled"
-        >
-          {/* "All" pill */}
-          <Pressable
-            onPress={() => setActiveTopicId(null)}
-            style={{
-              backgroundColor: activeTopicId === null ? colors.gold : colors.surface,
-              borderWidth: 1,
-              borderColor: activeTopicId === null ? colors.gold : colors.border,
-              borderRadius: 100,
-              paddingHorizontal: 14,
-              paddingVertical: 6,
-            }}
-          >
-            {({ pressed }) => (
-              <View style={{ opacity: pressed ? 0.7 : 1 }}>
-                <Text
-                  style={{
-                    fontFamily: Fonts.bodySemiBold,
-                    fontSize: 12,
-                    color: activeTopicId === null ? colors.background : colors.textPrimary,
-                  }}
-                >
-                  {t('community.filter_all')}
-                </Text>
-              </View>
-            )}
-          </Pressable>
-
-          {topics.map((topic) => (
-            <Pressable
-              key={topic.id}
-              onPress={() => setActiveTopicId(topic.id)}
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                backgroundColor: activeTopicId === topic.id ? colors.gold : colors.surface,
-                borderWidth: 1,
-                borderColor: activeTopicId === topic.id ? colors.gold : colors.border,
-                borderRadius: 100,
-                paddingHorizontal: 14,
-                paddingVertical: 6,
-                gap: 4,
-              }}
-            >
-              {({ pressed }) => (
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 4,
-                    opacity: pressed ? 0.7 : 1,
-                  }}
-                >
-                  {topic.icon ? (
-                    <Ionicons
-                      name={topic.icon as any}
-                      size={12}
-                      color={activeTopicId === topic.id ? colors.background : colors.gold}
-                    />
-                  ) : null}
-                  <Text
-                    style={{
-                      fontFamily: Fonts.bodySemiBold,
-                      fontSize: 12,
-                      color: activeTopicId === topic.id ? colors.background : colors.textPrimary,
-                    }}
-                  >
-                    {topic.name}
-                  </Text>
-                </View>
-              )}
-            </Pressable>
-          ))}
-        </ScrollView>
+        <View style={{ marginTop: 14 }}>
+          <ChipRow<string | null>
+            options={[
+              { value: null, label: t('community.filter_all') },
+              ...topics.map((topic) => ({ value: topic.id, label: topic.name, icon: topic.icon })),
+            ]}
+            value={activeTopicId}
+            onChange={setActiveTopicId}
+          />
+        </View>
       ) : null}
     </View>
   );
 
-  // ─── Footer ──────────────────────────────────────────────────────────────
-  const listFooter = <View style={{ paddingBottom: 32 }} />;
-
-  // ─── Empty state ─────────────────────────────────────────────────────────
-  // When a topic filter is active and there are posts (just none in this topic),
-  // show a topic-specific message. Otherwise show the generic "no posts yet".
+  // With a topic selected and posts elsewhere, name the topic in the message.
   const isTopicFilteredEmpty =
     !loading && activeTopicId !== null && posts.length > 0 && filteredPosts.length === 0;
   const activeTopicName = topics.find((topic) => topic.id === activeTopicId)?.name ?? t('community.this_topic_fallback');
 
   const listEmpty = loading ? (
-    <View style={{ alignItems: 'center', paddingVertical: 40 }}>
-      <ActivityIndicator color={colors.gold} size="large" />
-    </View>
+    <ActivityIndicator color={colors.gold} size="large" style={{ marginVertical: 56 }} />
   ) : isTopicFilteredEmpty ? (
-    <View style={{ alignItems: 'center', paddingHorizontal: 20, paddingVertical: 40 }}>
-      <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 15, color: colors.textPrimary }}>
-        {t('community.no_posts_in_topic', { topic: activeTopicName })}
-      </Text>
-      <Text
-        style={{
-          fontFamily: Fonts.body,
-          fontSize: 13,
-          color: colors.textMuted,
-          marginTop: 4,
-          textAlign: 'center',
-        }}
-      >
-        {t('community.be_first_to_post_here')}
-      </Text>
-    </View>
+    <EmptyState
+      icon="chatbubbles-outline"
+      title={t('community.no_posts_in_topic', { topic: activeTopicName })}
+      body={t('community.be_first_to_post_here')}
+    />
   ) : (
-    <View style={{ alignItems: 'center', paddingHorizontal: 20, paddingVertical: 40 }}>
-      <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 15, color: colors.textPrimary }}>
-        {t('community.no_posts_yet')}
-      </Text>
-      <Text
-        style={{
-          fontFamily: Fonts.body,
-          fontSize: 13,
-          color: colors.textMuted,
-          marginTop: 4,
-          textAlign: 'center',
-        }}
-      >
-        {t('community.be_first_to_share')}
-      </Text>
-    </View>
+    <EmptyState icon="chatbubbles-outline" title={t('community.no_posts_yet')} body={t('community.be_first_to_share')} />
   );
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <GlobalHeader title={t('community.title')} />
       <FlatList<PostWithAuthor>
+        ref={listRef}
         data={filteredPosts}
         keyExtractor={(item) => item.id}
+        contentContainerStyle={{ ...pageWidth, paddingBottom: insets.bottom + 32 }}
         renderItem={({ item }) => {
           if (item.post_type === 'poll') {
             const meta = pollsByPostId.get(item.id);
@@ -584,7 +409,6 @@ export default function CommunityScreen() {
           />
         }
         ListHeaderComponent={listHeader}
-        ListFooterComponent={listFooter}
         ListEmptyComponent={listEmpty}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"

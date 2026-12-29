@@ -1,24 +1,17 @@
-﻿import { useCallback, useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  FlatList,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, Alert, FlatList, RefreshControl, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useAuth } from '../../../contexts/AuthContext';
 import { supabase } from '../../../lib/supabase';
 import { fetchSavedIds, toggleSave } from '../../../lib/saves';
 import { deleteEventImageIfOwned } from '../../../lib/upload';
 import { EventItem } from '../../../types/database';
-import { Fonts } from '../../../constants/fonts';
 import { useColors } from '../../../contexts/ThemeContext';
+import { pageWidth } from '../../../constants/layout';
+import { ChipRow } from '../../../components/ui/Chips';
+import { EmptyState, SectionTitle } from '../../../components/ui/List';
+import IconButton from '../../../components/ui/IconButton';
 import GlobalHeader from '../../../components/GlobalHeader';
 import EventCard from '../../../components/EventCard';
 import { useLanguage } from '../../../contexts/LanguageContext';
@@ -68,6 +61,7 @@ function applyFilter(upcoming: EventItem[], filter: FilterType): EventItem[] {
 
 export default function EventsScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { user, profile } = useAuth();
   const { t } = useLanguage();
   const colors = useColors();
@@ -176,263 +170,83 @@ export default function EventsScreen() {
   const { upcoming, past } = splitEvents(allEvents);
   const filteredUpcoming = applyFilter(upcoming, activeFilter);
 
-  // ── Error screen ──────────────────────────────────────────────────────────
+  const header = (
+    <GlobalHeader
+      title={t('events.title')}
+      action={
+        isAdmin ? (
+          <IconButton icon="add" size={26} color={colors.gold} label={t('drawer.create_event')} onPress={() => router.push('/create-event' as any)} />
+        ) : null
+      }
+    />
+  );
+
   if (!loading && error) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.background }}>
-        <GlobalHeader />
-        <Text
-          style={{
-            fontFamily: Fonts.heading,
-            fontSize: 24,
-            color: colors.gold,
-            paddingHorizontal: 20,
-            marginTop: 16,
+        {header}
+        <EmptyState
+          icon="cloud-offline-outline"
+          title={t('events.could_not_load')}
+          action={t('events.retry')}
+          onAction={() => {
+            setLoading(true);
+            fetchData();
           }}
-        >
-          {t('events.title')}
-        </Text>
-        <View
-          style={{
-            flex: 1,
-            alignItems: 'center',
-            justifyContent: 'center',
-            paddingHorizontal: 32,
-          }}
-        >
-          <Text
-            style={{
-              fontFamily: Fonts.bodySemiBold,
-              fontSize: 16,
-              color: colors.textPrimary,
-              marginBottom: 16,
-              textAlign: 'center',
-            }}
-          >
-            {t('events.could_not_load')}
-          </Text>
-          <Pressable
-            onPress={() => {
-              setLoading(true);
-              fetchData();
-            }}
-            style={({ pressed }) => ({
-              backgroundColor: colors.gold,
-              borderRadius: 8,
-              paddingHorizontal: 24,
-              paddingVertical: 10,
-              opacity: pressed ? 0.8 : 1,
-            })}
-          >
-            <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 14, color: colors.background }}>
-              {t('events.retry')}
-            </Text>
-          </Pressable>
-        </View>
+        />
       </View>
     );
   }
 
-  // ── List header ───────────────────────────────────────────────────────────
-  const listHeader = (
-    <View>
-      <GlobalHeader />
-      {/* Title row — admin "+" button lives here, aligned with the heading */}
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          paddingHorizontal: 20,
-          marginTop: 16,
-        }}
-      >
-        <Text
-          style={{
-            fontFamily: Fonts.heading,
-            fontSize: 24,
-            color: colors.gold,
-          }}
-        >
-          {t('events.title')}
-        </Text>
-        {isAdmin ? (
-          <TouchableOpacity
-            onPress={() => router.push('/create-event' as any)}
-            activeOpacity={0.7}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-            style={{
-              width: 40,
-              height: 40,
-              borderRadius: 20,
-              borderWidth: 1,
-              borderColor: colors.borderStrong,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <Ionicons name="add" size={22} color={colors.gold} />
-          </TouchableOpacity>
-        ) : null}
-      </View>
-
-      {/* Filter pills */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 16, gap: 8 }}
-      >
-        {FILTERS.map((f) => {
-          const active = activeFilter === f;
-          return (
-            <Pressable
-              key={f}
-              onPress={() => setActiveFilter(f)}
-              style={{
-                backgroundColor: active ? colors.gold : colors.surface,
-                borderWidth: active ? 0 : 1,
-                borderColor: colors.border,
-                borderRadius: 999,
-                paddingHorizontal: 16,
-                paddingVertical: 8,
-              }}
-            >
-              <Text
-                style={{
-                  fontFamily: active ? Fonts.bodyBold : Fonts.bodySemiBold,
-                  fontSize: 14,
-                  color: active ? colors.background : colors.textPrimary,
-                }}
-              >
-                {getFilterLabel(f, t)}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
-
-      {/* Section label */}
-      <Text
-        style={{
-          paddingHorizontal: 20,
-          marginTop: 24,
-          marginBottom: 8,
-          fontFamily: Fonts.heading,
-          fontSize: 18,
-          color: colors.gold,
-        }}
-      >
-        {t('events.upcoming_section')}
-      </Text>
-    </View>
+  const card = (event: EventItem, isPast: boolean) => (
+    <EventCard
+      key={event.id}
+      event={event}
+      isPast={isPast}
+      isSaved={savedEventIds.has(event.id)}
+      onToggleSave={handleToggleSaveEvent}
+      onDelete={handleDeleteEvent}
+      onPress={(e) => router.push(`/event/${e.id}` as any)}
+    />
   );
 
-  // ── Footer: past events ───────────────────────────────────────────────────
-  const listFooter = (
-    <View>
-      {past.length > 0 ? (
-        <View>
-          <Text
-            style={{
-              paddingHorizontal: 20,
-              marginTop: 24,
-              marginBottom: 8,
-              fontFamily: Fonts.heading,
-              fontSize: 18,
-              color: colors.gold,
-            }}
-          >
-            {t('events.past_section')}
-          </Text>
-          <View style={{ paddingHorizontal: 20 }}>
-            {past.map((event) => (
-              <EventCard
-                key={event.id}
-                event={event}
-                isPast={true}
-                isSaved={savedEventIds.has(event.id)}
-                onToggleSave={handleToggleSaveEvent}
-                onDelete={handleDeleteEvent}
-                onPress={(e) => router.push(`/event/${e.id}` as any)}
-              />
-            ))}
-          </View>
-        </View>
-      ) : null}
-      <View style={{ paddingBottom: 32 }} />
-    </View>
-  );
-
-  // ── Empty state ───────────────────────────────────────────────────────────
   const listEmpty = loading ? (
-    <View style={{ alignItems: 'center', paddingVertical: 48 }}>
-      <ActivityIndicator color={colors.gold} size="large" />
-    </View>
+    <ActivityIndicator color={colors.gold} size="large" style={{ marginVertical: 56 }} />
   ) : activeFilter !== 'All' && upcoming.length > 0 ? (
-    <View style={{ alignItems: 'center', paddingHorizontal: 20, paddingVertical: 40 }}>
-      <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 15, color: colors.textPrimary }}>
-        {t('events.no_match_filter')}
-      </Text>
-      <Text
-        style={{
-          fontFamily: Fonts.body,
-          fontSize: 13,
-          color: colors.textMuted,
-          marginTop: 4,
-          textAlign: 'center',
-        }}
-      >
-        {t('events.try_different_filter')}
-      </Text>
-    </View>
+    <EmptyState icon="filter-outline" title={t('events.no_match_filter')} body={t('events.try_different_filter')} />
   ) : (
-    <View style={{ alignItems: 'center', paddingHorizontal: 20, paddingVertical: 40 }}>
-      <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 15, color: colors.textPrimary }}>
-        {t('events.no_events_yet')}
-      </Text>
-      <Text
-        style={{
-          fontFamily: Fonts.body,
-          fontSize: 13,
-          color: colors.textMuted,
-          marginTop: 4,
-          textAlign: 'center',
-        }}
-      >
-        {t('events.check_back_soon')}
-      </Text>
-    </View>
+    <EmptyState icon="calendar-outline" title={t('events.no_events_yet')} body={t('events.check_back_soon')} />
   );
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
+      {header}
       <FlatList<EventItem>
         data={filteredUpcoming}
         keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <View style={{ marginHorizontal: 20 }}>
-            <EventCard
-              event={item}
-              isPast={false}
-              isSaved={savedEventIds.has(item.id)}
-              onToggleSave={handleToggleSaveEvent}
-              onDelete={handleDeleteEvent}
-              onPress={(e) => router.push(`/event/${e.id}` as any)}
+        renderItem={({ item }) => card(item, false)}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={colors.gold} colors={[colors.gold]} />
+        }
+        ListHeaderComponent={
+          <View style={{ paddingTop: 6, paddingBottom: 14 }}>
+            <ChipRow<FilterType>
+              options={FILTERS.map((f) => ({ value: f, label: getFilterLabel(f, t) }))}
+              value={activeFilter}
+              onChange={setActiveFilter}
             />
           </View>
-        )}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={handleRefresh}
-            tintColor={colors.gold}
-            colors={[colors.gold]}
-          />
         }
-        ListHeaderComponent={listHeader}
-        ListFooterComponent={listFooter}
+        ListFooterComponent={
+          past.length > 0 ? (
+            <View>
+              <SectionTitle title={t('events.past_section')} />
+              {past.map((event) => card(event, true))}
+            </View>
+          ) : null
+        }
         ListEmptyComponent={listEmpty}
-        contentContainerStyle={{ paddingBottom: 0 }}
+        contentContainerStyle={{ ...pageWidth, paddingBottom: insets.bottom + 32 }}
         showsVerticalScrollIndicator={false}
       />
     </View>
