@@ -20,6 +20,7 @@ import { useLanguage } from '../../../contexts/LanguageContext';
 import { useColors } from '../../../contexts/ThemeContext';
 import { Fonts } from '../../../constants/fonts';
 import { fetchDealFull, fetchPlay, updatePlay, SimSurpriseCard } from '../../../lib/simulator';
+import { surpriseDelta } from '../../../lib/simMath';
 
 const CARD_BG = '#1c1a14';
 
@@ -35,23 +36,16 @@ export default function SurpriseScreen() {
   const [saving, setSaving] = useState(false);
   const [flipped, setFlipped] = useState(false);
   const [card, setCard] = useState<SimSurpriseCard | null>(null);
-  const [numbers, setNumbers] = useState<Record<string, number>>({});
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const flipValue = useSharedValue(0);
 
   useEffect(() => {
-    Promise.all([
-      fetchDealFull(dealId),
-      playId ? fetchPlay(playId) : Promise.resolve(null),
-    ])
-      .then(([deal, play]) => {
-        setCard(deal.surprise_cards[0] ?? null);
-        if (play?.numbers) setNumbers(play.numbers as Record<string, number>);
-      })
+    fetchDealFull(dealId)
+      .then((deal) => setCard(deal.surprise_cards[0] ?? null))
       .catch(() => setErrorMsg(t('common.unknown_error')))
       .finally(() => setLoading(false));
-  }, [dealId, playId]);
+  }, [dealId]);
 
   const handleFlip = () => {
     if (flipped) return;
@@ -75,15 +69,21 @@ export default function SurpriseScreen() {
     height: '100%',
   }));
 
-  const persist = async (adjusted: boolean, impactDelta: number) => {
+  const persist = async (adjust: boolean) => {
     if (!playId) return;
     setSaving(true);
     try {
+      const play = await fetchPlay(playId);
+      const numbers = (play.numbers ?? {}) as Record<string, number>;
+      // Once the card has been applied it stays applied: coming back from the
+      // numbers screen and continuing must not undo it.
+      const adjusted = adjust || !!numbers.surprise_applied;
+      const impactDelta = adjusted ? surpriseDelta(card) : 0;
       const updatedNumbers = {
         ...numbers,
         surprise_applied: adjusted ? 1 : 0,
         surprise_impact: impactDelta,
-        final_profit: (numbers.net_profit ?? 0) + (adjusted ? impactDelta : 0),
+        final_profit: (numbers.net_profit ?? 0) + impactDelta,
       };
       await updatePlay(playId, {
         surprise_card_id: card?.id ?? null,
@@ -97,19 +97,17 @@ export default function SurpriseScreen() {
   };
 
   const handleAdjust = async () => {
-    const impact = card?.impact_amount ?? 0;
-    const delta = card?.impact_type === 'negative' ? -Math.abs(impact) : Math.abs(impact);
-    await persist(true, delta);
+    await persist(true);
     router.push(`/simulator/${dealId}/numbers?playId=${playId ?? ''}&adjusting=true` as any);
   };
 
   const handleKeep = async () => {
-    await persist(false, 0);
+    await persist(false);
     router.push(`/simulator/${dealId}/verdict?playId=${playId ?? ''}` as any);
   };
 
   const handleContinue = async () => {
-    await persist(false, 0);
+    await persist(false);
     router.push(`/simulator/${dealId}/verdict?playId=${playId ?? ''}` as any);
   };
 
@@ -120,6 +118,8 @@ export default function SurpriseScreen() {
       </View>
     );
   }
+
+  const delta = surpriseDelta(card);
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
@@ -175,15 +175,17 @@ export default function SurpriseScreen() {
                   backgroundColor: CARD_BG,
                   borderRadius: 20,
                   borderWidth: 2,
-                  borderColor: card.impact_type === 'negative' ? colors.error : colors.success,
+                  borderColor: delta < 0 ? colors.error : delta > 0 ? colors.success : GOLD,
                   padding: 24,
                   justifyContent: 'center',
                 }}>
-                  <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 11, color: card.impact_type === 'negative' ? colors.error : colors.success, textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>
-                    {card.impact_amount && card.impact_amount > 0
-                      ? t('simulator.stage6_impact_add', { amount: Math.abs(card.impact_amount).toLocaleString() })
-                      : t('simulator.stage6_impact_sub', { amount: Math.abs(card.impact_amount ?? 0).toLocaleString() })}
-                  </Text>
+                  {delta !== 0 && (
+                    <Text style={{ fontFamily: Fonts.bodyBold, fontSize: 11, color: delta < 0 ? colors.error : colors.success, textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>
+                      {t(delta > 0 ? 'simulator.stage6_impact_add' : 'simulator.stage6_impact_sub', {
+                        amount: Math.abs(delta).toLocaleString(),
+                      })}
+                    </Text>
+                  )}
                   <Text style={{ fontFamily: Fonts.heading, fontSize: 20, color: '#fff', marginBottom: 12, lineHeight: 28 }}>
                     {card.title}
                   </Text>

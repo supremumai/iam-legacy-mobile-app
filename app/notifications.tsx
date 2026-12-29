@@ -46,6 +46,7 @@ export default function NotificationsScreen() {
   const [wasUnreadIds, setWasUnreadIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     if (!blocksLoaded) return;
@@ -125,7 +126,7 @@ export default function NotificationsScreen() {
     return () => {
       cancelled = true;
     };
-  }, [user?.id, blocksLoaded, blockedKey]);
+  }, [user?.id, blocksLoaded, blockedKey, reloadKey]);
 
   // Instant hide when a notification's actor has just been blocked.
   const visibleNotifications = notifications.filter((n) => !blockedIds.has(n.actor_id));
@@ -151,6 +152,7 @@ export default function NotificationsScreen() {
             onPress={() => {
               setError(false);
               setLoading(true);
+              setReloadKey((k) => k + 1);
             }}
             style={({ pressed }) => ({
               backgroundColor: colors.gold,

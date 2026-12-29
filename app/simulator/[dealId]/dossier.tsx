@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Dimensions,
   FlatList,
   LayoutAnimation,
   Platform,
@@ -11,6 +10,7 @@ import {
   TouchableOpacity,
   UIManager,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { SimModal } from '../../../components/SimModal';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -26,9 +26,6 @@ if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental
   UIManager.setLayoutAnimationEnabledExperimental(true);
 }
 
-const { width } = Dimensions.get('window');
-
-const CARD_WIDTH = width - 40; // 20px margin each side
 const MAX_FICHAS = 3;
 const CARD_BG = '#1c1a14';
 
@@ -51,6 +48,8 @@ function buildDossierCards(deal: SimDealFull, t: (k: string) => string): Dossier
 }
 
 export default function DossierScreen() {
+  const { width } = useWindowDimensions();
+  const cardWidth = width - 40; // 20px margin each side
   const { dealId, playId } = useLocalSearchParams<{ dealId: string; playId: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -153,18 +152,18 @@ export default function DossierScreen() {
         horizontal
         pagingEnabled
         showsHorizontalScrollIndicator={false}
-        snapToInterval={CARD_WIDTH + 20}
+        snapToInterval={cardWidth + 20}
         decelerationRate="fast"
         contentContainerStyle={{ paddingHorizontal: 20, gap: 20 }}
         keyExtractor={(_, i) => String(i)}
         onMomentumScrollEnd={(e) => {
-          const idx = Math.round(e.nativeEvent.contentOffset.x / (CARD_WIDTH + 20));
+          const idx = Math.round(e.nativeEvent.contentOffset.x / (cardWidth + 20));
           setCardIndex(idx);
         }}
         renderItem={({ item }) => (
           <View
             style={{
-              width: CARD_WIDTH,
+              width: cardWidth,
               backgroundColor: CARD_BG,
               borderRadius: 16,
               padding: 28,

@@ -134,11 +134,11 @@ export default function EventsScreen() {
   const handleDeleteEvent = async (event: EventItem) => {
     // Optimistic remove
     setAllEvents((prev) => prev.filter((e) => e.id !== event.id));
-    // Delete Storage image first (silent — never blocks DB delete)
-    await deleteEventImageIfOwned(event.image_url);
     try {
       const { error } = await supabase.from('events').delete().eq('id', event.id);
       if (error) throw error;
+      // Only once the event is gone, so a failed delete keeps its image.
+      void deleteEventImageIfOwned(event.image_url);
     } catch (e: unknown) {
       // Rollback — restore event; splitEvents re-sorts by date so position is correct
       setAllEvents((prev) => [...prev, event]);

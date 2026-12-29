@@ -17,6 +17,7 @@ interface PollCardProps {
   pollMeta: PollWithMeta;
   currentUserId: string | undefined;
   onVoteChange: (updated: PollWithMeta) => void;
+  onDeleted: (postId: string) => void;
 }
 
 function formatCloses(
@@ -38,6 +39,7 @@ export default function PollCard({
   pollMeta,
   currentUserId,
   onVoteChange,
+  onDeleted,
 }: PollCardProps) {
   const router = useRouter();
   const { t, locale } = useLanguage();
@@ -45,6 +47,7 @@ export default function PollCard({
   const [localMeta, setLocalMeta] = useState<PollWithMeta>(pollMeta);
   const [voting, setVoting] = useState(false);
   const [optionsVisible, setOptionsVisible] = useState(false);
+  const [deleteConfirmVisible, setDeleteConfirmVisible] = useState(false);
   const moderation = useModeration();
   const isOwner = post.user_id === currentUserId;
 
@@ -143,6 +146,16 @@ export default function PollCard({
     },
     [voting, currentUserId, isClosed, userVotedOptionIds, poll, options, localMeta, onVoteChange],
   );
+
+  const performDelete = async () => {
+    try {
+      const { error } = await supabase.from('posts').delete().eq('id', post.id);
+      if (error) throw error;
+      onDeleted(post.id);
+    } catch (e: any) {
+      Alert.alert(t('community.could_not_delete_post'), e?.message ?? t('common.unknown_error'));
+    }
+  };
 
   // ─── Shared avatar + name block ───────────────────────────────────────────
   const avatarBlock = (
@@ -245,16 +258,14 @@ export default function PollCard({
           </Text>
         </View>
 
-        {/* Kebab — report / block other members' polls */}
-        {!isOwner && (
-          <Pressable onPress={() => setOptionsVisible(true)} hitSlop={8} style={{ paddingLeft: 8 }}>
-            {({ pressed }) => (
-              <View style={{ opacity: pressed ? 0.6 : 1 }}>
-                <Ionicons name="ellipsis-horizontal" size={20} color={colors.textMuted} />
-              </View>
-            )}
-          </Pressable>
-        )}
+        {/* Kebab — delete own poll, or report / block another member's */}
+        <Pressable onPress={() => setOptionsVisible(true)} hitSlop={8} style={{ paddingLeft: 8 }}>
+          {({ pressed }) => (
+            <View style={{ opacity: pressed ? 0.6 : 1 }}>
+              <Ionicons name="ellipsis-horizontal" size={20} color={colors.textMuted} />
+            </View>
+          )}
+        </Pressable>
       </View>
 
       {/* ── Poll question ── */}
@@ -414,18 +425,42 @@ export default function PollCard({
         visible={optionsVisible}
         onClose={() => setOptionsVisible(false)}
         title={t('community.post_options')}
+        actions={
+          isOwner
+            ? [
+                {
+                  label: t('community.delete_post'),
+                  icon: 'trash-outline',
+                  destructive: true,
+                  onPress: () => setDeleteConfirmVisible(true),
+                },
+              ]
+            : [
+                {
+                  label: t('moderation.report'),
+                  icon: 'flag-outline',
+                  onPress: () => moderation.openReport({ type: 'post', id: post.id }),
+                },
+                {
+                  label: t('moderation.block_user'),
+                  icon: 'ban-outline',
+                  destructive: true,
+                  onPress: () =>
+                    moderation.openBlock({
+                      userId: post.user_id,
+                      name: displayName,
+                      content: { type: 'post', id: post.id },
+                    }),
+                },
+              ]
+        }
+      />
+      <ActionSheet
+        visible={deleteConfirmVisible}
+        onClose={() => setDeleteConfirmVisible(false)}
+        title={t('community.delete_confirm_body')}
         actions={[
-          {
-            label: t('moderation.report'),
-            icon: 'flag-outline',
-            onPress: () => moderation.openReport({ type: 'post', id: post.id }),
-          },
-          {
-            label: t('moderation.block_user'),
-            icon: 'ban-outline',
-            destructive: true,
-            onPress: () => moderation.openBlock({ userId: post.user_id, name: displayName }),
-          },
+          { label: t('events.delete'), icon: 'trash-outline', destructive: true, onPress: performDelete },
         ]}
       />
       {moderation.element}

@@ -28,6 +28,8 @@ export interface ReportTarget {
 export interface BlockTarget {
   userId: string;
   name: string;
+  /** The post or comment that prompted the block, passed on to the moderators. */
+  content?: ReportTarget;
 }
 
 // ─── Report reason picker ─────────────────────────────────────────────────────
@@ -230,7 +232,7 @@ function BlockModal({ target, onClose }: { target: BlockTarget | null; onClose: 
     if (!target || working) return;
     setWorking(true);
     setError(null);
-    const ok = await block(target.userId);
+    const ok = await block(target.userId, target.content);
     setWorking(false);
     if (ok) onClose();
     else setError(t('moderation.block_error'));

@@ -14,11 +14,13 @@ import { useLanguage } from '../../../contexts/LanguageContext';
 import { useColors } from '../../../contexts/ThemeContext';
 import { Fonts } from '../../../constants/fonts';
 import { fetchDealFull, fetchPlay, updatePlay, SimDealFull } from '../../../lib/simulator';
-
-// ── Tunable constants ─────────────────────────────────────────────
-const DEFAULT_COST_PER_SQFT = 120; // $ per sqft construction cost
-const HOLDING_RATE_PER_MONTH = 0.01; // 1% of construction cost per month
-// ─────────────────────────────────────────────────────────────────
+import {
+  calcNumbers,
+  closingPct,
+  DEFAULT_COST_PER_SQFT,
+  HOLDING_RATE_PER_MONTH,
+  mergeAdjustedNumbers,
+} from '../../../lib/simMath';
 
 const CARD_BG = '#1c1a14';
 
@@ -69,15 +71,6 @@ function Stepper({ label, value, unit, step, min, max, onChange, colors }: Stepp
       </View>
     </View>
   );
-}
-
-function calcNumbers(deal: SimDealFull, buildSqft: number, holdingMonths: number, salePrice: number) {
-  const costPerSqft = deal.expert_cost_per_sqft ?? DEFAULT_COST_PER_SQFT;
-  const constructionCost = buildSqft * costPerSqft;
-  const holdingCost = Math.round(constructionCost * HOLDING_RATE_PER_MONTH * holdingMonths);
-  const closingCost = Math.round(salePrice * (deal.expert_closing_pct ?? 0.05));
-  const profit = salePrice - deal.price - constructionCost - holdingCost - closingCost;
-  return { constructionCost, holdingCost, closingCost, profit };
 }
 
 export default function NumbersScreen() {
@@ -147,7 +140,13 @@ export default function NumbersScreen() {
           closing_cost: closingCost,
           gross_profit: profit,
         };
-        await updatePlay(playId, { numbers });
+        if (isAdjusting) {
+          const play = await fetchPlay(playId);
+          const previous = (play.numbers ?? {}) as Record<string, number>;
+          await updatePlay(playId, { numbers: mergeAdjustedNumbers(previous, numbers) });
+        } else {
+          await updatePlay(playId, { numbers });
+        }
       }
     } catch {
       // best-effort
@@ -229,7 +228,7 @@ export default function NumbersScreen() {
           {[
             { label: t('simulator.stage4_construction'), value: fmt(constructionCost), hint: `${buildSqft.toLocaleString()} ${t('simulator.sqft_unit')} × $${deal.expert_cost_per_sqft ?? DEFAULT_COST_PER_SQFT}/${t('simulator.sqft_unit')}` },
             { label: t('simulator.stage4_holding_cost'), value: fmt(holdingCost), hint: `${HOLDING_RATE_PER_MONTH * 100}% × ${holdingMonths} ${t('simulator.stage4_months_unit')}` },
-            { label: t('simulator.stage4_closing_cost'), value: fmt(closingCost), hint: `${((deal.expert_closing_pct ?? 0.05) * 100).toFixed(0)}% ${t('simulator.stage4_of_sale')}` },
+            { label: t('simulator.stage4_closing_cost'), value: fmt(closingCost), hint: `${closingPct(deal)}% ${t('simulator.stage4_of_sale')}` },
           ].map(({ label, value, hint }) => (
             <View key={label}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>

@@ -556,6 +556,7 @@ export default function CommunityScreen() {
                 pollMeta={meta}
                 currentUserId={user?.id}
                 onVoteChange={(updated) => handleVoteChange(item.id, updated)}
+                onDeleted={handlePostDeleted}
               />
             );
           }

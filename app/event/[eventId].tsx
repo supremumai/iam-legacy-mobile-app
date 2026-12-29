@@ -90,10 +90,10 @@ export default function EventDetailScreen() {
   const handleDelete = async () => {
     if (!event) return;
     setDeleting(true);
-    await deleteEventImageIfOwned(event.image_url);
     try {
       const { error: deleteError } = await supabase.from('events').delete().eq('id', event.id);
       if (deleteError) throw deleteError;
+      void deleteEventImageIfOwned(event.image_url);
       router.back();
     } catch {
       setDeleting(false);

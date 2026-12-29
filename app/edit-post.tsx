@@ -122,7 +122,7 @@ export default function EditPostScreen() {
   const editVideoId = findFirstYouTubeVideoId(content);
   const canSave =
     trimmedContent.length > 0 &&
-    trimmedContent.length <= 2000 &&
+    trimmedContent.length <= POST_MAX &&
     !uploadingImage &&
     !submitting;
 

@@ -1,6 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useAuth } from './AuthContext';
-import { deleteBlock, fetchBlockedIds, insertBlock } from '../lib/moderation';
+import { deleteBlock, fetchBlockedIds, insertBlock, reportBlock, ReportTargetType } from '../lib/moderation';
+
+export interface BlockedContent {
+  type: ReportTargetType;
+  id: string;
+}
 
 interface BlocksContextValue {
   blockedIds: Set<string>;
@@ -9,8 +14,11 @@ interface BlocksContextValue {
   /** False until the first fetch for the current user has settled. */
   loaded: boolean;
   isBlocked: (userId: string | null | undefined) => boolean;
-  /** Optimistic: the set updates immediately, and reverts if the write fails. */
-  block: (userId: string) => Promise<boolean>;
+  /**
+   * Optimistic: the set updates immediately, and reverts if the write fails.
+   * Also reports the member, or the content that prompted the block, to the moderators.
+   */
+  block: (userId: string, content?: BlockedContent) => Promise<boolean>;
   unblock: (userId: string) => Promise<boolean>;
   refreshBlocks: () => Promise<void>;
 }
@@ -55,7 +63,7 @@ export function BlocksProvider({ children }: { children: React.ReactNode }) {
   }, [refreshBlocks]);
 
   const block = useCallback(
-    async (targetId: string) => {
+    async (targetId: string, content?: BlockedContent) => {
       if (!userId || targetId === userId) return false;
       setBlockedIds((prev) => new Set(prev).add(targetId));
       const err = await insertBlock(userId, targetId);
@@ -67,6 +75,12 @@ export function BlocksProvider({ children }: { children: React.ReactNode }) {
         });
         return false;
       }
+      // The block itself succeeded, so a failed notice must not undo it.
+      reportBlock(userId, targetId, content)
+        .then((reportErr) => {
+          if (reportErr) console.warn('[Blocks] moderator notice failed:', reportErr);
+        })
+        .catch((e) => console.warn('[Blocks] moderator notice failed:', e));
       return true;
     },
     [userId],

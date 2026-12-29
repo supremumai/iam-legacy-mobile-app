@@ -40,7 +40,7 @@ export default function ModuleFormScreen() {
   const [summary, setSummary] = useState('');
   const [keyTerms, setKeyTerms] = useState<string[]>([]);
   const [termInput, setTermInput] = useState('');
-  const [orderIndex, setOrderIndex] = useState(1);
+  const [orderIndex, setOrderIndex] = useState(0);
   const [isPublished, setIsPublished] = useState(false);
   const [titleError, setTitleError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -62,7 +62,7 @@ export default function ModuleFormScreen() {
         setTitle(data.title ?? '');
         setSummary(data.summary ?? '');
         setKeyTerms(Array.isArray(data.key_terms) ? data.key_terms : []);
-        setOrderIndex(data.order_index ?? 1);
+        setOrderIndex(data.order_index ?? 0);
         setIsPublished(data.is_published ?? false);
         setCourseId(data.course_id ?? '');
       }
@@ -110,7 +110,7 @@ export default function ModuleFormScreen() {
     }
     setSaving(false);
     if (err) {
-      Alert.alert(t('common.error'), err);
+      Alert.alert(t('common.error_title'), err);
     } else if (savedId) {
       // Navigate directly into the module admin panel (video + quiz setup)
       router.replace(`/education/module/${savedId}` as any);
@@ -123,7 +123,7 @@ export default function ModuleFormScreen() {
     const err = await deleteModule(id!);
     setSaving(false);
     if (err) {
-      Alert.alert(t('common.error'), err);
+      Alert.alert(t('common.error_title'), err);
     } else {
       router.back();
     }
@@ -278,7 +278,7 @@ export default function ModuleFormScreen() {
             </Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
               <TouchableOpacity
-                onPress={() => setOrderIndex((v) => Math.max(1, v - 1))}
+                onPress={() => setOrderIndex((v) => Math.max(0, v - 1))}
                 activeOpacity={0.75}
                 style={{ width: 36, height: 36, borderRadius: 8, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' }}
               >

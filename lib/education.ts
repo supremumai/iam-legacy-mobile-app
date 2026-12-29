@@ -386,7 +386,7 @@ export async function fetchHomeCourses(): Promise<HomeCourse[]> {
     let trackThumbMap: Record<string, string | null> = {};
     if (trackIds.length) {
       const { data: tracks } = await supabase
-        .from('edu_tracks')
+        .from('tracks')
         .select('id, thumbnail_url')
         .in('id', trackIds);
       for (const t of tracks ?? []) {
@@ -671,7 +671,7 @@ export async function addQuizQuestion(
       .order('order_index', { ascending: false })
       .limit(1)
       .maybeSingle();
-    const nextIndex = (existing?.order_index ?? 0) + 1;
+    const nextIndex = existing ? existing.order_index + 1 : 0;
     const { data, error } = await supabase
       .from('edu_quiz_questions')
       .insert({
@@ -682,8 +682,9 @@ export async function addQuizQuestion(
         option_b: '',
         option_c: '',
         option_d: '',
-        correct_option: 'a',
-        explanation: null,
+        // The table only accepts 'A'-'D' and a non-null explanation.
+        correct_option: 'A',
+        explanation: '',
       })
       .select('id')
       .single();
@@ -731,9 +732,10 @@ export async function getNextTrackOrderIndex(): Promise<number> {
       .order('order_index', { ascending: false })
       .limit(1)
       .maybeSingle();
-    return (data?.order_index ?? 0) + 1;
+    // Order starts at 0, so an empty list gets 0.
+    return data ? data.order_index + 1 : 0;
   } catch {
-    return 1;
+    return 0;
   }
 }
 
@@ -746,9 +748,10 @@ export async function getNextCourseOrderIndex(trackId: string): Promise<number> 
       .order('order_index', { ascending: false })
       .limit(1)
       .maybeSingle();
-    return (data?.order_index ?? 0) + 1;
+    // Order starts at 0, so an empty list gets 0.
+    return data ? data.order_index + 1 : 0;
   } catch {
-    return 1;
+    return 0;
   }
 }
 
@@ -761,8 +764,9 @@ export async function getNextModuleOrderIndex(courseId: string): Promise<number>
       .order('order_index', { ascending: false })
       .limit(1)
       .maybeSingle();
-    return (data?.order_index ?? 0) + 1;
+    // Order starts at 0, so an empty list gets 0.
+    return data ? data.order_index + 1 : 0;
   } catch {
-    return 1;
+    return 0;
   }
 }

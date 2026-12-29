@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Pressable, View, Text } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase';
 import { Fonts } from '../constants/fonts';
@@ -24,7 +24,8 @@ export default function AccessBar({ compact = false }: AccessBarProps) {
   const colors = useColors();
   const [unreadCount, setUnreadCount] = useState(0);
 
-  useEffect(() => {
+  // On focus, so the badge clears after the notifications screen marks them read.
+  useFocusEffect(useCallback(() => {
     if (!user?.id) return;
 
     (async () => {
@@ -40,7 +41,7 @@ export default function AccessBar({ compact = false }: AccessBarProps) {
         setUnreadCount(0);
       }
     })();
-  }, [user?.id]);
+  }, [user?.id]));
 
   const badgeLabel = unreadCount >= 10 ? '9+' : String(unreadCount);
 

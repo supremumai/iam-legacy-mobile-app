@@ -89,10 +89,7 @@ export default function PostCard({
       }}
     >
       {/* ── Header row: avatar | name block (flex:1) | kebab icon ── */}
-      <View
-        style={{ flexDirection: 'row', alignItems: 'center', width: '100%' }}
-        onLayout={(e) => console.log('HEADER ROW width:', e.nativeEvent.layout.width)}
-      >
+      <View style={{ flexDirection: 'row', alignItems: 'center', width: '100%' }}>
         {/* Avatar + Name — tappable to view author profile */}
         {author?.id ? (
           <Pressable
@@ -339,7 +336,7 @@ export default function PostCard({
                   label: t('moderation.block_user'),
                   icon: 'ban-outline',
                   destructive: true,
-                  onPress: () => moderation.openBlock({ userId: post.user_id, name: displayName }),
+                  onPress: () => moderation.openBlock({ userId: post.user_id, name: displayName, content: { type: 'post', id: post.id } }),
                 },
               ]
         }

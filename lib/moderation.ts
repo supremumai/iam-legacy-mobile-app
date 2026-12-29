@@ -53,6 +53,24 @@ export async function insertBlock(blockerId: string, blockedId: string): Promise
   return null;
 }
 
+/**
+ * Tells the moderators about a block by filing a report, on the content that
+ * prompted it when there is one. Returns an error message, or null on success.
+ */
+export function reportBlock(
+  blockerId: string,
+  blockedId: string,
+  content?: { type: ReportTargetType; id: string },
+): Promise<string | null> {
+  return submitReport({
+    reporterId: blockerId,
+    targetType: content?.type ?? 'user',
+    targetId: content?.id ?? blockedId,
+    reason: 'other',
+    details: 'The reporter blocked this member / Quien reporta bloqueó a este miembro',
+  });
+}
+
 export async function deleteBlock(blockerId: string, blockedId: string): Promise<string | null> {
   const { error } = await supabase
     .from('user_blocks')

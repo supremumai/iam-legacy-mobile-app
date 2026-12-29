@@ -88,26 +88,36 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let mounted = true;
 
-    supabase.auth.getSession().then(async ({ data: { session: initial } }) => {
-      if (!mounted) return;
-      const s = initial ?? null;
-      setSession(s);
-      setUser(s?.user ?? null);
-      if (s?.user) {
-        await fetchProfile(s.user.id);
-      }
-      if (mounted) setLoading(false);
-    });
+    supabase.auth
+      .getSession()
+      .then(async ({ data: { session: initial } }) => {
+        if (!mounted) return;
+        const s = initial ?? null;
+        setSession(s);
+        setUser(s?.user ?? null);
+        if (s?.user) {
+          await fetchProfile(s.user.id);
+        }
+      })
+      .catch((e) => console.warn('[Auth] getSession failed:', e))
+      .finally(() => {
+        if (mounted) setLoading(false);
+      });
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange(async (_event, newSession) => {
+    } = supabase.auth.onAuthStateChange((_event, newSession) => {
       if (!mounted) return;
       const s = newSession ?? null;
       setSession(s);
       setUser(s?.user ?? null);
       if (s?.user) {
-        await fetchProfile(s.user.id);
+        // Never await a Supabase call in this callback: it runs while auth-js holds
+        // its lock, and the query needs that lock, so both would wait forever.
+        const userId = s.user.id;
+        setTimeout(() => {
+          if (mounted) fetchProfile(userId);
+        }, 0);
       } else {
         setProfile(null);
       }
