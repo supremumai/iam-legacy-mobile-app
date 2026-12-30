@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -9,67 +9,29 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import * as Linking from 'expo-linking';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useColors } from '../contexts/ThemeContext';
 import ScreenHeader from '../components/ui/ScreenHeader';
 import { Fonts } from '../constants/fonts';
 import { pageWidth } from '../constants/layout';
-import { parseRecoveryLink } from '../lib/recoveryLink';
 import { supabase } from '../lib/supabase';
 
-// useURL keeps returning the launch URL, so remember links already used: opening
-// this screen again from Settings must not replay an old recovery token.
-const handledLinks = new Set<string>();
-
-/**
- * Sets a new password. Reached from the reset email (the link carries a recovery
- * session) or from Settings (the member is already signed in).
- */
+/** Sets or changes the optional password. Opened from Settings by a signed-in member. */
 export default function ResetPasswordScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const colors = useColors();
   const { t } = useLanguage();
-  const { session } = useAuth();
-  const url = Linking.useURL();
 
-  const [verifying, setVerifying] = useState(false);
-  const [linkFailed, setLinkFailed] = useState(false);
-  const [waitedForLink, setWaitedForLink] = useState(false);
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState(false);
 
-  useEffect(() => {
-    if (!url || handledLinks.has(url)) return;
-    const link = parseRecoveryLink(url);
-    if (!link) return;
-    handledLinks.add(url);
-    if ('error' in link) {
-      setLinkFailed(true);
-      return;
-    }
-    setLinkFailed(false);
-    setVerifying(true);
-    supabase.auth
-      .setSession(link)
-      .then(({ error: sessionError }) => setLinkFailed(!!sessionError))
-      .catch(() => setLinkFailed(true))
-      .finally(() => setVerifying(false));
-  }, [url]);
-
-  useEffect(() => {
-    const timer = setTimeout(() => setWaitedForLink(true), 3000);
-    return () => clearTimeout(timer);
-  }, []);
-
-  const leave = () => router.replace((session ? '/(drawer)/(tabs)/' : '/(auth)/sign-in') as any);
+  const leave = () => (router.canGoBack() ? router.back() : router.replace('/(drawer)/(tabs)/'));
 
   const save = async () => {
     setError('');
@@ -133,15 +95,6 @@ export default function ResetPasswordScreen() {
         {button(t('auth.reset_continue'), leave)}
       </>
     );
-  } else if (linkFailed || (!session && !verifying && waitedForLink)) {
-    body = (
-      <>
-        {message(t('auth.reset_link_invalid'))}
-        {button(t('auth.reset_back'), leave)}
-      </>
-    );
-  } else if (verifying || !session) {
-    body = <ActivityIndicator color={colors.gold} size="large" style={{ marginTop: 40 }} />;
   } else {
     body = (
       <>
@@ -179,7 +132,7 @@ export default function ResetPasswordScreen() {
       style={{ flex: 1, backgroundColor: colors.background }}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <ScreenHeader onBack={() => (router.canGoBack() ? router.back() : leave())} />
+      <ScreenHeader onBack={leave} />
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ ...pageWidth, maxWidth: 480, paddingHorizontal: 24, paddingBottom: insets.bottom + 40 }}

@@ -1,363 +1,128 @@
-import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  SafeAreaView,
-  KeyboardAvoidingView,
-  ScrollView,
-  Platform,
-  ActivityIndicator,
-  StyleSheet,
-} from 'react-native';
 import { useState } from 'react';
-import { useRouter } from 'expo-router';
+import { Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import IconButton from '../../components/ui/IconButton';
-import { HEADER_HEIGHT } from '../../constants/layout';
-import { useColors } from '../../contexts/ThemeContext';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import CodeStep from '../../components/auth/CodeStep';
+import { AuthError, AuthField, AuthShell, TermsLinks } from '../../components/auth/AuthShell';
+import Button from '../../components/ui/Button';
+import { Fonts } from '../../constants/fonts';
 import { useLanguage } from '../../contexts/LanguageContext';
-import { supabase } from '../../lib/supabase';
-
-type FocusedField = 'fullName' | 'email' | 'password' | 'confirmPassword' | null;
+import { useColors } from '../../contexts/ThemeContext';
+import { isEmail, normalizeEmail, sendCode } from '../../lib/emailCode';
 
 export default function SignUpScreen() {
   const router = useRouter();
-  const { t } = useLanguage();
-
-  const [fullName, setFullName] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [acceptedTerms, setAcceptedTerms] = useState(false);
-
-  const [focused, setFocused] = useState<FocusedField>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState(false);
   const colors = useColors();
-  const styles = createStyles(colors);
+  const { t, locale } = useLanguage();
+  const params = useLocalSearchParams<{ email?: string }>();
 
-  const fieldBorder = (field: FocusedField) =>
-    focused === field ? colors.gold : colors.border;
+  const [step, setStep] = useState<'form' | 'code'>('form');
+  const [fullName, setFullName] = useState('');
+  const [email, setEmail] = useState(params.email ?? '');
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
 
-  async function handleSignUp() {
+  const leave = () => (router.canGoBack() ? router.back() : router.replace('/(auth)/welcome'));
+
+  // `locale` also picks the language of the code email.
+  const send = (address: string) =>
+    sendCode(address, { full_name: fullName.trim(), locale, terms_accepted_at: new Date().toISOString() });
+
+  const submit = async () => {
+    const address = normalizeEmail(email);
     setError('');
-
-    if (!fullName.trim() || !email.trim() || !password || !confirmPassword) {
+    if (!fullName.trim() || !address) {
       setError(t('auth.all_required'));
       return;
     }
-    if (password !== confirmPassword) {
-      setError(t('auth.passwords_mismatch'));
-      return;
-    }
-    if (password.length < 6) {
-      setError(t('auth.password_short'));
+    if (!isEmail(address)) {
+      setError(t('auth.email_invalid'));
       return;
     }
     if (!acceptedTerms) {
       setError(t('auth.terms_required'));
       return;
     }
+    setBusy(true);
+    const result = await send(address);
+    setBusy(false);
+    setEmail(address);
+    if (result === 'sent') setStep('code');
+    else setError(t(result === 'too_soon' ? 'auth.code_too_soon' : 'auth.code_send_failed'));
+  };
 
-    setLoading(true);
-    const { error: signUpError } = await supabase.auth.signUp({
-      email: email.trim(),
-      password,
-      options: {
-        data: {
-          full_name: fullName.trim(),
-          terms_accepted_at: new Date().toISOString(),
-        },
-      },
-    });
-    setLoading(false);
-
-    if (signUpError) {
-      setError(signUpError.message);
-    } else {
-      setSuccess(true);
-    }
+  if (step === 'code') {
+    return <CodeStep email={email} resend={() => send(email)} onBack={() => setStep('form')} />;
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      >
-        <View style={styles.header}>
-          <IconButton icon="chevron-back" label={t('common.back')} onPress={() => router.back()} filled />
-        </View>
+    <AuthShell title={t('auth.create_account')} subtitle={t('auth.sign_up_intro')} onBack={leave}>
+      <AuthField
+        label={t('auth.full_name')}
+        placeholder={t('auth.full_name')}
+        value={fullName}
+        onChangeText={setFullName}
+        maxLength={80}
+        textContentType="name"
+        autoComplete="name"
+        autoCapitalize="words"
+        returnKeyType="next"
+      />
+      <AuthField
+        label={t('auth.email')}
+        placeholder={t('auth.email_placeholder')}
+        value={email}
+        onChangeText={setEmail}
+        keyboardType="email-address"
+        textContentType="emailAddress"
+        autoComplete="email"
+        autoCapitalize="none"
+        autoCorrect={false}
+        returnKeyType="done"
+      />
 
-        <ScrollView
-          style={styles.flex}
-          contentContainerStyle={styles.scrollContent}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
+      {/* Required before the account can be created. */}
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', marginBottom: 18 }}>
+        <TouchableOpacity
+          onPress={() => setAcceptedTerms((v) => !v)}
+          activeOpacity={0.7}
+          hitSlop={{ top: 11, bottom: 11, left: 11, right: 11 }}
+          accessibilityRole="checkbox"
+          accessibilityLabel={`${t('auth.terms_prefix')}${t('auth.terms_link')}${t('auth.terms_and')}${t('auth.privacy_link')}`}
+          accessibilityState={{ checked: acceptedTerms }}
+          style={{
+            width: 22,
+            height: 22,
+            borderWidth: 1.5,
+            borderRadius: 6,
+            alignItems: 'center',
+            justifyContent: 'center',
+            marginRight: 12,
+            marginTop: 1,
+            borderColor: acceptedTerms ? colors.gold : colors.textMuted,
+            backgroundColor: acceptedTerms ? colors.gold : 'transparent',
+          }}
         >
-          {/* Title */}
-          <Text style={styles.title}>{t('auth.create_account')}</Text>
-          <Text style={styles.subtitle}>{t('auth.join_community')}</Text>
+          {acceptedTerms ? <Ionicons name="checkmark" size={16} color={colors.background} /> : null}
+        </TouchableOpacity>
+        <Text style={{ flex: 1, fontFamily: Fonts.body, fontSize: 14, lineHeight: 22, color: colors.textMuted }}>
+          <TermsLinks prefix={t('auth.terms_prefix')} />
+        </Text>
+      </View>
 
-          {success ? (
-            <View style={styles.successContainer}>
-              <Text style={styles.successText}>
-                {t('auth.check_email')}
-              </Text>
-            </View>
-          ) : (
-            <View style={styles.form}>
-              {/* Full Name */}
-              <Text style={styles.label}>{t('auth.full_name')}</Text>
-              <TextInput
-                style={[styles.input, { borderColor: fieldBorder('fullName') }]}
-                placeholder={t('auth.full_name')}
-                placeholderTextColor={colors.textFaint}
-                value={fullName}
-                onChangeText={setFullName}
-                onFocus={() => setFocused('fullName')}
-                onBlur={() => setFocused(null)}
-                autoCapitalize="words"
-                returnKeyType="next"
-              />
+      {!!error && <AuthError>{error}</AuthError>}
+      <Button label={t('auth.create_and_send_code')} onPress={submit} busy={busy} disabled={!acceptedTerms} />
 
-              {/* Email */}
-              <Text style={styles.label}>{t('auth.email')}</Text>
-              <TextInput
-                style={[styles.input, { borderColor: fieldBorder('email') }]}
-                placeholder={t('auth.email_placeholder')}
-                placeholderTextColor={colors.textFaint}
-                value={email}
-                onChangeText={setEmail}
-                onFocus={() => setFocused('email')}
-                onBlur={() => setFocused(null)}
-                keyboardType="email-address"
-                autoCapitalize="none"
-                autoCorrect={false}
-                returnKeyType="next"
-              />
-
-              {/* Password */}
-              <Text style={styles.label}>{t('auth.password')}</Text>
-              <TextInput
-                style={[styles.input, { borderColor: fieldBorder('password') }]}
-                placeholder={t('auth.password')}
-                placeholderTextColor={colors.textFaint}
-                value={password}
-                onChangeText={setPassword}
-                onFocus={() => setFocused('password')}
-                onBlur={() => setFocused(null)}
-                secureTextEntry
-                returnKeyType="next"
-              />
-
-              {/* Confirm Password */}
-              <Text style={styles.label}>{t('auth.confirm_password')}</Text>
-              <TextInput
-                style={[styles.input, { borderColor: fieldBorder('confirmPassword') }]}
-                placeholder={t('auth.confirm_password')}
-                placeholderTextColor={colors.textFaint}
-                value={confirmPassword}
-                onChangeText={setConfirmPassword}
-                onFocus={() => setFocused('confirmPassword')}
-                onBlur={() => setFocused(null)}
-                secureTextEntry
-                returnKeyType="done"
-                onSubmitEditing={handleSignUp}
-              />
-
-              {/* Terms acceptance — required before the account can be created */}
-              <View style={styles.termsRow}>
-                <TouchableOpacity
-                  onPress={() => setAcceptedTerms((v) => !v)}
-                  activeOpacity={0.7}
-                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                  accessibilityRole="checkbox"
-                  accessibilityState={{ checked: acceptedTerms }}
-                  style={[
-                    styles.checkbox,
-                    { borderColor: acceptedTerms ? colors.gold : colors.border, backgroundColor: acceptedTerms ? colors.gold : 'transparent' },
-                  ]}
-                >
-                  {acceptedTerms ? <Ionicons name="checkmark" size={16} color={colors.background} /> : null}
-                </TouchableOpacity>
-                <Text style={styles.termsText}>
-                  {t('auth.terms_prefix')}
-                  <Text style={styles.termsLink} onPress={() => router.push('/terms' as any)}>
-                    {t('auth.terms_link')}
-                  </Text>
-                  {t('auth.terms_and')}
-                  <Text style={styles.termsLink} onPress={() => router.push('/privacy' as any)}>
-                    {t('auth.privacy_link')}
-                  </Text>
-                </Text>
-              </View>
-
-              {/* Error */}
-              {!!error && <Text style={styles.errorText}>{error}</Text>}
-
-              {/* Submit */}
-              <TouchableOpacity
-                style={[styles.submitButton, !acceptedTerms && styles.submitButtonDisabled]}
-                activeOpacity={0.85}
-                onPress={handleSignUp}
-                disabled={loading || !acceptedTerms}
-              >
-                {loading ? (
-                  <ActivityIndicator color={colors.background} />
-                ) : (
-                  <Text style={styles.submitButtonText}>{t('auth.create_account')}</Text>
-                )}
-              </TouchableOpacity>
-
-              {/* Footer link */}
-              <TouchableOpacity
-                style={styles.footerLink}
-                onPress={() => router.replace('/(auth)/sign-in')}
-              >
-                <Text style={styles.footerText}>
-                  {t('auth.have_account')}{' '}
-                  <Text style={styles.footerLinkText}>{t('auth.sign_in')}</Text>
-                </Text>
-              </TouchableOpacity>
-            </View>
-          )}
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+      <TouchableOpacity
+        onPress={() => router.replace({ pathname: '/(auth)/sign-in', params: { email: normalizeEmail(email) } })}
+        accessibilityRole="button"
+        style={{ minHeight: 44, justifyContent: 'center', alignItems: 'center', marginTop: 16 }}
+      >
+        <Text style={{ fontFamily: Fonts.body, fontSize: 15, color: colors.textMuted }}>
+          {t('auth.have_account')} <Text style={{ fontFamily: Fonts.bodySemiBold, color: colors.gold }}>{t('auth.sign_in')}</Text>
+        </Text>
+      </TouchableOpacity>
+    </AuthShell>
   );
-}
-
-function createStyles(colors: ReturnType<typeof useColors>) {
-  return StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  flex: {
-    flex: 1,
-  },
-  header: {
-    height: HEADER_HEIGHT,
-    justifyContent: 'center',
-    paddingHorizontal: 10,
-  },
-  scrollContent: {
-    width: '100%',
-    maxWidth: 480,
-    alignSelf: 'center',
-    paddingHorizontal: 24,
-    paddingBottom: 48,
-  },
-  title: {
-    fontFamily: 'PlayfairDisplay_700Bold',
-    fontSize: 28,
-    color: colors.gold,
-    marginTop: 8,
-  },
-  subtitle: {
-    fontFamily: 'Inter_400Regular',
-    fontSize: 15,
-    color: colors.textSecondary,
-    marginTop: 4,
-    marginBottom: 32,
-  },
-  form: {
-    width: '100%',
-  },
-  label: {
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 14,
-    color: colors.textMuted,
-    marginBottom: 6,
-  },
-  input: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderRadius: 14,
-    paddingHorizontal: 16,
-    paddingVertical: 16,
-    color: colors.textPrimary,
-    fontFamily: 'Inter_400Regular',
-    fontSize: 16,
-    marginBottom: 20,
-  },
-  termsRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    marginBottom: 16,
-  },
-  checkbox: {
-    width: 22,
-    height: 22,
-    borderWidth: 1.5,
-    borderRadius: 6,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 12,
-    marginTop: 1,
-  },
-  termsText: {
-    flex: 1,
-    fontFamily: 'Inter_400Regular',
-    fontSize: 14,
-    lineHeight: 22,
-    color: colors.textMuted,
-  },
-  termsLink: {
-    fontFamily: 'Inter_600SemiBold',
-    color: colors.gold,
-    textDecorationLine: 'underline',
-  },
-  errorText: {
-    fontFamily: 'Inter_400Regular',
-    fontSize: 15,
-    color: colors.error,
-    marginBottom: 12,
-  },
-  submitButton: {
-    backgroundColor: colors.gold,
-    borderRadius: 14,
-    paddingVertical: 16,
-    alignItems: 'center',
-    marginTop: 6,
-    width: '100%',
-  },
-  submitButtonDisabled: {
-    opacity: 0.4,
-  },
-  submitButtonText: {
-    fontFamily: 'Inter_700Bold',
-    fontSize: 16,
-    color: colors.background,
-  },
-  footerLink: {
-    marginTop: 24,
-    alignItems: 'center',
-  },
-  footerText: {
-    fontFamily: 'Inter_400Regular',
-    fontSize: 15,
-    color: colors.textMuted,
-  },
-  footerLinkText: {
-    fontFamily: 'Inter_600SemiBold',
-    color: colors.gold,
-  },
-  successContainer: {
-    flex: 1,
-    paddingTop: 60,
-    alignItems: 'center',
-    paddingHorizontal: 16,
-  },
-  successText: {
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 16,
-    color: colors.gold,
-    textAlign: 'center',
-    lineHeight: 26,
-  },
-  });
 }

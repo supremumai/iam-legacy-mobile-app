@@ -42,10 +42,8 @@ function RootLayoutInner({ fontsLoaded, fontError }: RootLayoutInnerProps) {
     const inAuthGroup = segments[0] === '(auth)';
     // Legal screens must be readable before sign-up (terms acceptance links).
     const inPublicLegal = segments[0] === 'terms' || segments[0] === 'privacy';
-    // Opened from the reset email, before its link has been exchanged for a session.
-    const inPasswordReset = (segments[0] as string) === 'reset-password';
 
-    if (!session && !inAuthGroup && !inPublicLegal && !inPasswordReset) {
+    if (!session && !inAuthGroup && !inPublicLegal) {
       router.replace('/(auth)/welcome');
     } else if (session && inAuthGroup) {
       router.replace('/(drawer)/(tabs)/');
