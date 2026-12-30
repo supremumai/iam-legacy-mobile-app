@@ -1,0 +1,13 @@
+<div style="font-family:Arial,Helvetica,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#1a1814">
+  {{ if eq .Data.locale "es" }}
+  <h2 style="margin:0 0 12px;color:#83601a">Te damos la bienvenida a I Am Legacy</h2>
+  <p>Tu código es:</p>
+  <p style="font-size:32px;font-weight:bold;letter-spacing:6px;margin:12px 0">{{ .Token }}</p>
+  <p style="color:#5f5a50">Escríbelo en la app para crear tu cuenta. Vence en una hora. Si no fuiste tú, ignora este correo.</p>
+  {{ else }}
+  <h2 style="margin:0 0 12px;color:#83601a">Welcome to I Am Legacy</h2>
+  <p>Your code is:</p>
+  <p style="font-size:32px;font-weight:bold;letter-spacing:6px;margin:12px 0">{{ .Token }}</p>
+  <p style="color:#5f5a50">Enter it in the app to create your account. It expires in one hour. If this wasn't you, ignore this email.</p>
+  {{ end }}
+</div>

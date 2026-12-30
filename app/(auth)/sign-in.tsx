@@ -1,309 +1,154 @@
-import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  SafeAreaView,
-  KeyboardAvoidingView,
-  ScrollView,
-  Platform,
-  ActivityIndicator,
-  StyleSheet,
-} from 'react-native';
 import { useState } from 'react';
-import { useRouter } from 'expo-router';
-import IconButton from '../../components/ui/IconButton';
-import { HEADER_HEIGHT } from '../../constants/layout';
-import { useColors } from '../../contexts/ThemeContext';
+import { Text, TouchableOpacity } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import CodeStep from '../../components/auth/CodeStep';
+import { AuthError, AuthField, AuthShell, TermsLinks } from '../../components/auth/AuthShell';
+import Button from '../../components/ui/Button';
+import { Fonts } from '../../constants/fonts';
 import { useLanguage } from '../../contexts/LanguageContext';
-import { PASSWORD_RESET_URL } from '../../lib/recoveryLink';
+import { useColors } from '../../contexts/ThemeContext';
+import { isEmail, normalizeEmail, sendCode } from '../../lib/emailCode';
 import { supabase } from '../../lib/supabase';
 
-type FocusedField = 'email' | 'password' | null;
+type Step = 'email' | 'code' | 'password';
 
 export default function SignInScreen() {
   const router = useRouter();
-  const { t } = useLanguage();
-
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-
-  const [focused, setFocused] = useState<FocusedField>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-  const [resetSent, setResetSent] = useState(false);
   const colors = useColors();
-  const styles = createStyles(colors);
+  const { t } = useLanguage();
+  const params = useLocalSearchParams<{ email?: string }>();
 
-  const fieldBorder = (field: FocusedField) =>
-    focused === field ? colors.gold : colors.border;
+  const [step, setStep] = useState<Step>('email');
+  const [email, setEmail] = useState(params.email ?? '');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [noAccount, setNoAccount] = useState(false);
 
-  async function handleSignIn() {
+  const goTo = (next: Step) => {
     setError('');
+    setNoAccount(false);
+    setPassword('');
+    setStep(next);
+  };
 
-    if (!email.trim() || !password) {
+  const leave = () => (router.canGoBack() ? router.back() : router.replace('/(auth)/welcome'));
+  const createAccount = () => router.replace({ pathname: '/(auth)/sign-up', params: { email: normalizeEmail(email) } });
+
+  const requestCode = async () => {
+    const address = normalizeEmail(email);
+    setError('');
+    setNoAccount(false);
+    if (!isEmail(address)) {
+      setError(t('auth.email_invalid'));
+      return;
+    }
+    setBusy(true);
+    const result = await sendCode(address);
+    setBusy(false);
+    setEmail(address);
+    if (result === 'sent') goTo('code');
+    else if (result === 'no_account') setNoAccount(true);
+    else setError(t(result === 'too_soon' ? 'auth.code_too_soon' : 'auth.code_send_failed'));
+  };
+
+  const signInWithPassword = async () => {
+    const address = normalizeEmail(email);
+    setError('');
+    if (!isEmail(address) || !password) {
       setError(t('auth.email_password_required'));
       return;
     }
-
-    setLoading(true);
-    const { error: signInError } = await supabase.auth.signInWithPassword({
-      email: email.trim(),
-      password,
-    });
-    setLoading(false);
-
-    if (signInError) {
-      setError(signInError.message);
+    setBusy(true);
+    try {
+      const { error: signInError } = await supabase.auth.signInWithPassword({ email: address, password });
+      if (!signInError) return; // the root layout opens the app
+      const wrong = signInError.code === 'invalid_credentials';
+      setError(t(wrong ? 'auth.password_wrong' : 'auth.connection_failed'));
+    } catch {
+      setError(t('auth.connection_failed'));
     }
-    // On success, onAuthStateChange in root layout handles redirect to /(tabs)/
+    setBusy(false);
+  };
+
+  if (step === 'code') {
+    return <CodeStep email={email} resend={() => sendCode(email)} onBack={() => goTo('email')} />;
   }
 
-  async function handleForgotPassword() {
-    if (!email.trim()) {
-      setError(t('auth.enter_email_first'));
-      return;
-    }
-    setLoading(true);
-    const { error: resetError } = await supabase.auth.resetPasswordForEmail(
-      email.trim(),
-      { redirectTo: PASSWORD_RESET_URL }
-    );
-    setLoading(false);
-    if (resetError) {
-      setError(resetError.message);
-    } else {
-      setResetSent(true);
-    }
-  }
+  const byPassword = step === 'password';
+  const link = { fontFamily: Fonts.bodySemiBold, color: colors.gold };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    <AuthShell
+      title={t('auth.welcome_back')}
+      subtitle={t(byPassword ? 'auth.sign_in_subtitle' : 'auth.code_intro')}
+      onBack={byPassword ? () => goTo('email') : leave}
+    >
+      <AuthField
+        label={t('auth.email')}
+        placeholder={t('auth.email_placeholder')}
+        value={email}
+        onChangeText={(value) => {
+          setEmail(value);
+          setNoAccount(false);
+        }}
+        keyboardType="email-address"
+        textContentType="emailAddress"
+        autoComplete="email"
+        autoCapitalize="none"
+        autoCorrect={false}
+        returnKeyType={byPassword ? 'next' : 'send'}
+        onSubmitEditing={byPassword ? undefined : requestCode}
+      />
+      {byPassword && (
+        <AuthField
+          label={t('auth.password')}
+          placeholder={t('auth.password')}
+          value={password}
+          onChangeText={setPassword}
+          secureTextEntry
+          textContentType="password"
+          autoComplete="current-password"
+          autoCapitalize="none"
+          returnKeyType="done"
+          onSubmitEditing={signInWithPassword}
+        />
+      )}
+
+      {!!error && <AuthError>{error}</AuthError>}
+      {noAccount && (
+        <AuthError>
+          {t('auth.no_account_found')}{' '}
+          <Text accessibilityRole="link" style={link} onPress={createAccount}>{t('auth.create_one')}</Text>
+        </AuthError>
+      )}
+
+      <Button
+        label={t(byPassword ? 'auth.sign_in' : 'auth.send_code')}
+        onPress={byPassword ? signInWithPassword : requestCode}
+        busy={busy}
+      />
+
+      {/* Members accept the current terms each time they sign in. */}
+      <Text style={{ fontFamily: Fonts.body, fontSize: 13, lineHeight: 20, color: colors.textMuted, textAlign: 'center', marginTop: 16 }}>
+        <TermsLinks prefix={t('auth.sign_in_terms_prefix')} suffix={t('auth.sign_in_terms_suffix')} />
+      </Text>
+
+      <TouchableOpacity onPress={createAccount} accessibilityRole="button" style={{ minHeight: 44, justifyContent: 'center', alignItems: 'center', marginTop: 16 }}>
+        <Text style={{ fontFamily: Fonts.body, fontSize: 15, color: colors.textMuted }}>
+          {t('auth.no_account')} <Text style={link}>{t('auth.get_started')}</Text>
+        </Text>
+      </TouchableOpacity>
+      <TouchableOpacity
+        onPress={() => goTo(byPassword ? 'email' : 'password')}
+        disabled={busy}
+        accessibilityRole="button"
+        style={{ minHeight: 44, justifyContent: 'center', alignItems: 'center' }}
       >
-        <View style={styles.header}>
-          <IconButton icon="chevron-back" label={t('common.back')} onPress={() => router.back()} filled />
-        </View>
-
-        <ScrollView
-          style={styles.flex}
-          contentContainerStyle={styles.scrollContent}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          {/* Title */}
-          <Text style={styles.title}>{t('auth.welcome_back')}</Text>
-          <Text style={styles.subtitle}>{t('auth.sign_in_subtitle')}</Text>
-
-          <View style={styles.form}>
-            {/* Email */}
-            <Text style={styles.label}>{t('auth.email')}</Text>
-            <TextInput
-              style={[styles.input, { borderColor: fieldBorder('email') }]}
-              placeholder={t('auth.email_placeholder')}
-              placeholderTextColor={colors.textFaint}
-              value={email}
-              onChangeText={setEmail}
-              onFocus={() => setFocused('email')}
-              onBlur={() => setFocused(null)}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoCorrect={false}
-              returnKeyType="next"
-            />
-
-            {/* Password */}
-            <Text style={styles.label}>{t('auth.password')}</Text>
-            <TextInput
-              style={[styles.input, { borderColor: fieldBorder('password') }]}
-              placeholder={t('auth.password')}
-              placeholderTextColor={colors.textFaint}
-              value={password}
-              onChangeText={setPassword}
-              onFocus={() => setFocused('password')}
-              onBlur={() => setFocused(null)}
-              secureTextEntry
-              returnKeyType="done"
-              onSubmitEditing={handleSignIn}
-            />
-
-            {/* Forgot Password */}
-            <TouchableOpacity
-              onPress={handleForgotPassword}
-              style={styles.forgotContainer}
-            >
-              <Text style={styles.forgotText}>{t('auth.forgot_password')}</Text>
-            </TouchableOpacity>
-
-            {/* Reset sent confirmation */}
-            {resetSent && (
-              <Text style={styles.successText}>
-                {t('auth.reset_sent')}
-              </Text>
-            )}
-
-            {/* Error */}
-            {!!error && <Text style={styles.errorText}>{error}</Text>}
-
-            {/* Submit */}
-            <TouchableOpacity
-              style={styles.submitButton}
-              activeOpacity={0.85}
-              onPress={handleSignIn}
-              disabled={loading}
-            >
-              {loading ? (
-                <ActivityIndicator color={colors.background} />
-              ) : (
-                <Text style={styles.submitButtonText}>{t('auth.sign_in')}</Text>
-              )}
-            </TouchableOpacity>
-
-            {/* Terms notice — members accept the current terms each time they sign in */}
-            <Text style={styles.termsText}>
-              {t('auth.sign_in_terms_prefix')}
-              <Text style={styles.termsLink} onPress={() => router.push('/terms' as any)}>
-                {t('auth.terms_link')}
-              </Text>
-              {t('auth.terms_and')}
-              <Text style={styles.termsLink} onPress={() => router.push('/privacy' as any)}>
-                {t('auth.privacy_link')}
-              </Text>
-              {t('auth.sign_in_terms_suffix')}
-            </Text>
-
-            {/* Footer link */}
-            <TouchableOpacity
-              style={styles.footerLink}
-              onPress={() => router.replace('/(auth)/sign-up')}
-            >
-              <Text style={styles.footerText}>
-                {t('auth.no_account')}{' '}
-                <Text style={styles.footerLinkText}>{t('auth.get_started')}</Text>
-              </Text>
-            </TouchableOpacity>
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+        <Text style={{ fontFamily: Fonts.bodySemiBold, fontSize: 14, color: colors.textSecondary }}>
+          {t(byPassword ? 'auth.use_code' : 'auth.use_password')}
+        </Text>
+      </TouchableOpacity>
+    </AuthShell>
   );
-}
-
-function createStyles(colors: ReturnType<typeof useColors>) {
-  return StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  flex: {
-    flex: 1,
-  },
-  header: {
-    height: HEADER_HEIGHT,
-    justifyContent: 'center',
-    paddingHorizontal: 10,
-  },
-  scrollContent: {
-    width: '100%',
-    maxWidth: 480,
-    alignSelf: 'center',
-    paddingHorizontal: 24,
-    paddingBottom: 48,
-  },
-  title: {
-    fontFamily: 'PlayfairDisplay_700Bold',
-    fontSize: 28,
-    color: colors.gold,
-    marginTop: 8,
-  },
-  subtitle: {
-    fontFamily: 'Inter_400Regular',
-    fontSize: 15,
-    color: colors.textSecondary,
-    marginTop: 4,
-    marginBottom: 32,
-  },
-  form: {
-    width: '100%',
-  },
-  label: {
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 14,
-    color: colors.textMuted,
-    marginBottom: 6,
-  },
-  input: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderRadius: 14,
-    paddingHorizontal: 16,
-    paddingVertical: 16,
-    color: colors.textPrimary,
-    fontFamily: 'Inter_400Regular',
-    fontSize: 16,
-    marginBottom: 20,
-  },
-  forgotContainer: {
-    alignSelf: 'flex-end',
-    marginTop: -8,
-    marginBottom: 20,
-  },
-  forgotText: {
-    fontFamily: 'Inter_400Regular',
-    fontSize: 14,
-    color: colors.textMuted,
-  },
-  errorText: {
-    fontFamily: 'Inter_400Regular',
-    fontSize: 15,
-    color: colors.error,
-    marginBottom: 12,
-  },
-  successText: {
-    fontFamily: 'Inter_400Regular',
-    fontSize: 15,
-    color: colors.gold,
-    marginBottom: 12,
-  },
-  submitButton: {
-    backgroundColor: colors.gold,
-    borderRadius: 14,
-    paddingVertical: 16,
-    alignItems: 'center',
-    marginTop: 6,
-    width: '100%',
-  },
-  submitButtonText: {
-    fontFamily: 'Inter_700Bold',
-    fontSize: 16,
-    color: colors.background,
-  },
-  termsText: {
-    fontFamily: 'Inter_400Regular',
-    fontSize: 13,
-    lineHeight: 20,
-    color: colors.textMuted,
-    textAlign: 'center',
-    marginTop: 16,
-  },
-  termsLink: {
-    color: colors.gold,
-    textDecorationLine: 'underline',
-  },
-  footerLink: {
-    marginTop: 24,
-    alignItems: 'center',
-  },
-  footerText: {
-    fontFamily: 'Inter_400Regular',
-    fontSize: 15,
-    color: colors.textMuted,
-  },
-  footerLinkText: {
-    fontFamily: 'Inter_600SemiBold',
-    color: colors.gold,
-  },
-  });
 }
